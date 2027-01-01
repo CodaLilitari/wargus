@@ -1,6 +1,6 @@
-# Wargus · Coda Preview 5
+# Wargus · Coda Preview 6
 
-**[Download Wargus for Windows x64](https://github.com/CodaLilitari/wargus/releases/download/coda-preview-5/Wargus-Coda-Preview-5-Windows-x64.zip)** · [Release notes and checksums](https://github.com/CodaLilitari/wargus/releases/tag/coda-preview-5) · [Installation and troubleshooting](doc/CodaPreview5.md)
+**[Download Wargus for Windows x64](https://github.com/CodaLilitari/wargus/releases/download/coda-preview-6/Wargus-Coda-Preview-6-Windows-x64.zip)** · [Release notes and checksums](https://github.com/CodaLilitari/wargus/releases/tag/coda-preview-6) · [Installation and troubleshooting](doc/CodaPreview6.md)
 
 This independent preview updates an existing Wargus installation. You need a working extraction from your own Warcraft II game. The ZIP includes the matching SDL3 build of Stratagus. Your game data, music and any media packs you generate stay on your machine.
 
@@ -8,11 +8,13 @@ This independent preview updates an existing Wargus installation. You need a wor
 2. Extract the ZIP **last** into the new parent folder. Merge the folders and replace files in this copy.
 3. Run **Play Wargus.cmd**. For a graphics fallback, run **Play Wargus - Software.cmd**.
 
-In a match, open **Options (F5) → Picture** to compare filters and colors. For 2× sprites and movies or 48 kHz audio, follow the [local media recipe](https://github.com/CodaLilitari/wargus/blob/coda-preview-5/recipes/README.md).
+In a match, open **Options (F5) → Picture** to compare filters and colors. For 2× sprites and movies or 48 kHz audio, follow the [local media recipe](https://github.com/CodaLilitari/wargus/blob/coda-preview-6/recipes/README.md).
 
-The [tagged game scripts](https://github.com/CodaLilitari/wargus/tree/coda-preview-5) go with the [tagged engine](https://github.com/CodaLilitari/stratagus/tree/coda-preview-5). The default branch keeps the upstream code baseline with these fork notes. Use the tags to build Preview 5.
+The [tagged game scripts](https://github.com/CodaLilitari/wargus/tree/coda-preview-6) go with the [tagged engine](https://github.com/CodaLilitari/stratagus/tree/coda-preview-6). The default branch keeps the upstream code baseline with these fork notes. Use the tags to build Preview 6.
 
-In **Preview 5**, AI workers can retry interrupted builds. Land Attack also limits planned expansions and barracks. [Automatic updates](https://github.com/CodaLilitari/wargus/blob/coda-preview-5/tools/coda-update/README.md) are off by default. Open **Manage Updates.cmd** to opt in, check once or roll back.
+**Preview 6** refreshes felled trees when scouted and fixes missed building clicks. In a new Wargus skirmish, the AI waits for the required buildings before starting an upgrade. Saved games keep their recorded rules.
+
+**Already on Preview 5?** Close the game and choose **4** in **Manage Updates.cmd** for a one-time update. [Automatic checks](https://github.com/CodaLilitari/wargus/blob/coda-preview-6/tools/coda-update/README.md) are off by default.
 
 ---
 
