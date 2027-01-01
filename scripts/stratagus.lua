@@ -427,6 +427,7 @@ local defaultPreferences = {
 	ShowOrders = true,
 	ShowTips = true,
 	StereoSound = true,
+	QuietOffscreenSounds = false,
 	StratagusTranslation = (wargus and wargus.russian_data) and "scripts/translate/stratagus-ru.po" or "",
 	TipNumber = 0,
 	UseFancyBuildings = false,      --  Enable/disable fancy building (random mirroring buildings)
@@ -525,6 +526,9 @@ end
 SetNewViewportMode(wc2.preferences.ViewportMode)
 Preference.DeselectInMine = wc2.preferences.DeselectInMine
 Preference.StereoSound = wc2.preferences.StereoSound
+if Preference.QuietOffscreenSounds ~= nil then
+  Preference.QuietOffscreenSounds = wc2.preferences.QuietOffscreenSounds == true
+end
 Preference.SimplifiedAutoTargeting = wc2.preferences.SimplifiedAutoTargeting
 Preference.HardwareCursor = wc2.preferences.HardwareCursor
 

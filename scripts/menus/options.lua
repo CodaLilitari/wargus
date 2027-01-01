@@ -96,22 +96,25 @@ function AddSoundOptions(menu, offx, offy, centerx, bottom)
       soundsliderleftbutton:setEnabled(false)
    end
 
+   -- Leave room for a second checkbox only when the engine supports it.
+   local hasQuietOption = Preference.QuietOffscreenSounds ~= nil
+   local shift = hasQuietOption and 17 or 0
    b = Label(_("Music Volume"))
    b:setFont(CFont:Get("game"))
    b:adjustSize();
-   menu:add(b, offx + 16, offy + 36 * 2.75)
+   menu:add(b, offx + 16, offy + 36 * 2.75 - shift)
 
    local musicslider = {}
    local musicsliderleftbutton = {}
    local musicsliderrightbutton = {}
    -- slider button to decrease slider value
-   musicsliderleftbutton = menu:addImageLeftSliderButton("", nil, 21, offy + 36 * 3.25, function() musicslider:setValue(musicslider:getValue() - 25.5); SetMusicVolume(musicslider:getValue()) end)
+   musicsliderleftbutton = menu:addImageLeftSliderButton("", nil, 21, offy + 36 * 3.25 - shift, function() musicslider:setValue(musicslider:getValue() - 25.5); SetMusicVolume(musicslider:getValue()) end)
 
    -- slider button to decrease slider value
-   musicsliderrightbutton = menu:addImageRightSliderButton("", nil, 213, offy + 36 * 3.25, function() musicslider:setValue(musicslider:getValue() + 25.5); SetMusicVolume(musicslider:getValue()) end)
+   musicsliderrightbutton = menu:addImageRightSliderButton("", nil, 213, offy + 36 * 3.25 - shift, function() musicslider:setValue(musicslider:getValue() + 25.5); SetMusicVolume(musicslider:getValue()) end)
 
    -- slider itself
-   musicslider = menu:addImageSlider(0, 255, 172, 18, offx + 41, offy + 36 * 3.25, g_marker, g_slider, function() SetMusicVolume(musicslider:getValue()) end)
+   musicslider = menu:addImageSlider(0, 255, 172, 18, offx + 41, offy + 36 * 3.25 - shift, g_marker, g_slider, function() SetMusicVolume(musicslider:getValue()) end)
 
    -- set the value so the game saves it
    musicslider:setValue(GetMusicVolume())
@@ -119,19 +122,26 @@ function AddSoundOptions(menu, offx, offy, centerx, bottom)
    b = Label("min")
    b:setFont(CFont:Get("small"))
    b:adjustSize();
-   menu:addCentered(b, offx + 32, 137)
+   menu:addCentered(b, offx + 32, 137 - shift)
 
    b = Label("max")
    b:setFont(CFont:Get("small"))
    b:adjustSize();
-   menu:addCentered(b, offx + 224, 137)
+   menu:addCentered(b, offx + 224, 137 - shift)
 
-   local stereoSound = menu:addImageCheckBox(_("Stereo Sound"), offx + 16, offy + 36 * 4.25, offi, offi2, oni, oni2, function() end)
+   local stereoSound = menu:addImageCheckBox(_("Stereo Sound"), offx + 16, offy + 36 * 4.25 - shift, offi, offi2, oni, oni2, function() end)
    stereoSound:setMarked(Preference.StereoSound)
    stereoSound:setActionCallback(
       function()
 	 Preference.StereoSound = stereoSound:isMarked()
    end)
+
+   local quiet
+   if hasQuietOption then
+      quiet = menu:addImageCheckBox(_("Quieter offscreen effects"), offx + 16, offy + 155,
+                                    offi, offi2, oni, oni2)
+      quiet:setMarked(Preference.QuietOffscreenSounds)
+   end
 
    menu:addLabel(_("Music:"), 112, 176, Fonts["game"], false)
    menu:addLabel(_("On"), 160, 202, Fonts["game"], false)
@@ -172,6 +182,10 @@ function AddSoundOptions(menu, offx, offy, centerx, bottom)
 			     wc2.preferences.MusicVolume = GetMusicVolume()
 			     wc2.preferences.MusicEnabled = IsMusicEnabled()
 			     wc2.preferences.StereoSound = Preference.StereoSound
+			     if quiet then
+			        Preference.QuietOffscreenSounds = quiet:isMarked()
+			        wc2.preferences.QuietOffscreenSounds = quiet:isMarked()
+			     end
 			     SavePreferences()
 			     menu:stop()
    end)
