@@ -47,14 +47,17 @@ end
 
 function AddLoadGameItems(menu)
   menu:addLabel(_("Load Game"), 384 / 2, 11)
-  local browser = menu:addBrowser("~save", "^.*%.sav%.?g?z?$",
-                                  (384 - 300 - 18) / 2, 11 + (36 * 1.5), 318, 126)
+  local browser = menu:addSaveBrowser((384 - 300 - 18) / 2, 11 + (36 * 1.5), 318, 126)
 
   local loadFunc = function()
      if (browser:getSelected() < 0) then
         return
      end
-     LoadGameFile = "~save/" .. browser:getSelectedItem()
+     local file = browser:getSelectedItem()
+     if not file or string.sub(file, -1) == "/" then
+        return
+     end
+     LoadGameFile = browser.path .. file
      if (menu.ingame) then
         StopGame(GameNoResult)
         menu:stopAll()

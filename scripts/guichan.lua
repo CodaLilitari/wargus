@@ -522,7 +522,37 @@ end
     return bq
   end
 
-  function menu:addBrowser(path, filter, x, y, w, h, default, relative)
+  function menu:addSaveBrowser(x, y, w, h, saving)
+    local function stem(file)
+      return string.match(file, "^(.*)%.sav%.gz$")
+          or (not saving and string.match(file, "^(.*)%.sav$"))
+    end
+
+    local function labels(files)
+      local present, result = {}, {}
+      for _, file in ipairs(files) do
+        present[file] = true
+      end
+      for i, file in ipairs(files) do
+        local name = stem(file)
+        -- A plain save and a compressed one can share a name. A name
+        -- can also be another file's full filename. Keep these distinct.
+        if name and (name == "" or present[name]
+                     or (present[name .. ".sav"] and present[name .. ".sav.gz"])) then
+          name = file
+        end
+        result[i] = name or file
+      end
+      return result
+    end
+
+    return self:addBrowser("~save", stem, x, y, w, h, nil, nil, labels)
+  end
+
+  function menu:addBrowser(path, filter, x, y, w, h, default, relative, labels)
+    local matches = type(filter) == "function" and filter or function(file)
+      return string.find(file, filter)
+    end
     -- Create a list of all dirs and files in a directory
     local function listfiles(path)
       local dirlist = {}
@@ -538,7 +568,7 @@ end
 
       local fileslist = ListFilesInDirectory(path, relative)
       for i,f in ipairs(fileslist) do
-        if (string.find(f, filter)) then
+        if matches(f) then
           dirlist[u] = f
           u = u + 1
         end
@@ -561,7 +591,8 @@ end
       if (bq.path ~= bq.origpath) then
         table.insert(bq.itemslist, 1, "../")
       end
-      bq:setList(bq.itemslist)
+      -- Lookups and selections always use the original filenames.
+      bq:setList(labels and labels(bq.itemslist) or bq.itemslist)
     end
 
     -- Change to the default directory and select the default file
@@ -618,6 +649,7 @@ end
     -- Otherwise call the user's callback
     local function cb(s)
       local f = bq:getSelectedItem()
+      if not f then return end
       if (f == "../") then
         local i
         for i=string.len(bq.path)-1,1,-1 do
