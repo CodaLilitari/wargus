@@ -9,6 +9,26 @@ The game looks and sounds exactly like Warcraft 2.
 The gameplay is very close to Warcraft 2's gameplay, with slight enhancements more similar to Starcraft.
 You can find more details on Wargus at [stratagus.com](https://stratagus.com).
 
+### Optional picture controls
+
+With the matching SDL3 build of Stratagus, open **Options → Video Options**.
+Start with **Classic pixels** for the original look. Try **Crisp pixel art**
+if pixels look uneven when your window size falls between whole multiples of
+the game resolution. **Smooth** blends neighboring pixels. Color profiles,
+integer scaling, VSync, scanlines and movie aspect correction can be changed
+independently. Scanlines appear at 2× scale or higher.
+
+For a larger window with the same field of view, choose **Window on next
+launch** and select **2x** or **Largest whole size**. A saved zoom is limited
+by the desktop work area. The `-W` command-line option overrides it.
+
+**Preview** applies picture settings for comparison. **Cancel** restores the
+previous image. **OK** saves your choices. A renderer change takes effect
+the next time you launch. For an in-game comparison press **F5**, choose
+**Picture** and leave the map visible beside the panel. The renderer and
+game resolution stay fixed during play. Engines without the new display API
+use the existing video menu.
+
 ### Downloads
 
 Every release of Wargus comes with a Windows installer, a macOS `dmg` and a Linux AppImage:

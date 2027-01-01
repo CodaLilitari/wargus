@@ -434,6 +434,14 @@ local defaultPreferences = {
 	VideoHeight = 480,
 	VideoWidth = 640,
 	VideoShader = "none",
+	VideoRenderer = "auto",
+	VideoWindowScale = 1,
+	VideoFilter = "nearest",
+	VideoTone = "original",
+	VideoScanlines = false,
+	VideoIntegerScale = false,
+	VideoMovieAspect = false,
+	VideoVSync = true,
 	ViewportMode = 0,
 	ServerList = {},
 	OnlineServer = "network.stratagus.de",
@@ -510,6 +518,17 @@ SetMouseScrollSpeedDefault(wc2.preferences.MouseScrollSpeedDefault)
 SetMusicEnabled(wc2.preferences.MusicEnabled)
 SetMusicVolume(wc2.preferences.MusicVolume)
 SetTranslationsFiles(wc2.preferences.StratagusTranslation, wc2.preferences.GameTranslation)
+if SetPreferredWindowScale then
+   SetPreferredWindowScale(wc2.preferences.VideoWindowScale)
+end
+if SetPreferredRenderer then
+   SetPreferredRenderer(wc2.preferences.VideoRenderer)
+end
+if SetVideoPresentation then
+   local prefs = wc2.preferences
+   SetVideoPresentation(prefs.VideoFilter, prefs.VideoIntegerScale, prefs.VideoVSync,
+                        prefs.VideoMovieAspect, prefs.VideoTone, prefs.VideoScanlines)
+end
 SetVideoFullScreen(wc2.preferences.VideoFullScreen)
 SetVideoResolution(wc2.preferences.VideoWidth, wc2.preferences.VideoHeight)
 

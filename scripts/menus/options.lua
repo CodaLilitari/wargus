@@ -664,7 +664,7 @@ function RunSpeedsMenu()
    end
 end
 
-function SetVideoSize(width, height, keep_ratio)
+function SetVideoSize(width, height, keep_ratio, deferSave)
    if (Video:ResizeScreen(width, height) == false) then
       return
    end
@@ -678,7 +678,236 @@ function SetVideoSize(width, height, keep_ratio)
    wc2.preferences.VideoWidth = Video.Width
    wc2.preferences.VideoHeight = Video.Height
    wc2.preferences.KeepRatio = keep_ratio == true
-   SavePreferences()
+   if not deferSave then SavePreferences() end
+   return true
+end
+
+-- Each faction gets its own copy. Resizing a shared panel would change other menus.
+local displayPanels = {}
+local driverLabels = {
+   direct3d11 = "Direct3D 11", direct3d12 = "Direct3D 12", vulkan = "Vulkan",
+   opengl = "OpenGL", opengles2 = "OpenGL ES", metal = "Metal",
+   software = _("Software"), gpu = "SDL GPU", auto = _("Automatic")
+}
+
+local function driverLabel(name)
+   return driverLabels[name] or name
+end
+
+-- During a match offer only options that leave the current game window,
+-- renderer and map viewport intact. Keep F9 assigned to diplomacy.
+function AddBattlefieldPicture(menu)
+   local initial = GetVideoPresentation()
+   local filters = {"nearest", "pixelart", "linear"}
+   local tones = {"original", "rich", "lift", "contrast"}
+   menu:addLabel(_("Picture"), 128, 11)
+   local status = menu:addLabel("", 128, 36, Fonts["small"])
+   local function refresh(problem)
+      local state = GetVideoPresentation()
+      local scale = state.integerActive and _("Integer") or _("Fit")
+      status:setCaption(problem or string.format("%s   %s   %d x %d", driverLabel(state.renderer),
+                                                  scale, state.outputWidth, state.outputHeight))
+      status:adjustSize()
+      status:setPosition((256 - status:getWidth()) / 2, 36)
+   end
+   local function choices(top, labels, values, current)
+      local box = menu:addDropDown(labels, 16, top, function() end)
+      box:setSize(224, 18)
+      for i, value in ipairs(values) do
+         if value == current then box:setSelected(i - 1) end
+      end
+      return function() return values[box:getSelected() + 1] or values[1] end
+   end
+   local function toggle(title, y, initialValue)
+      return menu:addImageCheckBox(title, 16, y, offi, offi2, oni, oni2, function() end, initialValue)
+   end
+   local filter = choices(56, {_("Classic pixels"), _("Crisp pixel art"), _("Smooth")}, filters, initial.filter)
+   local tone = choices(84, {_("Original colors"), _("Rich colors"), _("Brighter shadows"), _("High contrast")},
+                        tones, initial.tone)
+   local integer = toggle(_("Integer scaling"), 113, initial.integer)
+   local vsync = toggle(_("Vertical sync"), 139, initial.vsync)
+   local lines = toggle(_("Scanlines at 2x or higher"), 165, initial.scanlines)
+   local function preview()
+      local ok = SetVideoPresentation(filter(), integer:isMarked(), vsync:isMarked(), initial.movieAspect,
+                                      tone(), lines:isMarked())
+      if ok then refresh() else refresh(_("Picture change failed")) end
+      return ok
+   end
+   refresh()
+   menu:addFullButton(_("~!Preview"), "p", 16, 202, preview)
+   menu:addHalfButton(_("Cancel (~<Esc~>)"), "escape", 16, 245, function()
+      SetVideoPresentation(initial.filter, initial.integer, initial.vsync, initial.movieAspect,
+                           initial.tone, initial.scanlines)
+      menu:stop()
+   end)
+   menu:addHalfButton("~!OK", "o", 134, 245, function()
+      if not preview() then return end
+      local prefs = wc2.preferences
+      prefs.VideoFilter, prefs.VideoTone = filter(), tone()
+      prefs.VideoIntegerScale, prefs.VideoVSync = integer:isMarked(), vsync:isMarked()
+      prefs.VideoScanlines = lines:isMarked()
+      SavePreferences()
+      menu:stop()
+   end)
+end
+
+function RunBattlefieldPicture()
+   local menu = WarGameMenu(panel(1))
+   -- Leave the rest of the battlefield visible while comparing settings.
+   menu:setDrawMenusUnder(false)
+   menu:setPosition(12, (Video.Height - 288) / 2)
+   AddBattlefieldPicture(menu)
+   menu:run(false)
+end
+
+-- Resolution and screen mode are committed on OK. Preview is reversible and
+-- never replaces the renderer while there are live textures or a GL context.
+function AddDisplayOptions(menu, x, y, dimensions)
+   local prefs = wc2.preferences
+   local original = GetVideoPresentation()
+   local originalShader = GetShader and GetShader()
+   local shaders = GetShaderNames and GetShaderNames() or {}
+   local drivers = GetVideoRenderDrivers()
+   table.insert(drivers, 1, "auto")
+   local filters = {"nearest", "pixelart", "linear"}
+   local tones = {"original", "rich", "lift", "contrast"}
+   local driverNames = {}
+   for i, name in ipairs(drivers) do driverNames[i] = driverLabel(name) end
+
+   local art = panel(5)
+   if not displayPanels[art] then
+      local frame = CGraphic:ForceNew(art)
+      frame:Load()
+      frame:Resize(560, 416)
+      displayPanels[art] = frame
+   end
+   menu:add(ImageWidget(displayPanels[art]), x, y)
+   menu:addLabel(_("Video Options"), x + 280, y + 18)
+   local function label(title, left, top, font)
+      return menu:addLabel(title, x + left, y + top, font or Fonts["game"], false)
+   end
+   local function choice(left, top, choices, values, current)
+      local widget = menu:addDropDown(choices, x + left, y + top, function() end)
+      widget:setSize(232, 18)
+      widget:setSelected(0)
+      for i, value in ipairs(values) do
+         if current == value then widget:setSelected(i - 1) end
+      end
+      return function() return values[widget:getSelected() + 1] or values[1] end
+   end
+   local function toggle(title, left, top, initial)
+      return menu:addImageCheckBox(title, x + left, y + top, offi, offi2, oni, oni2,
+                                   function() end, initial)
+   end
+
+   local status = label("", 32, 49, Fonts["small"])
+   local function report(problem)
+      local s = GetVideoPresentation()
+      local scale = s.integerActive and _("Integer scale") or _("Fit")
+      local sync = s.vsyncActive and _("VSync on") or _("VSync off")
+      status:setCaption(problem or string.format("%s     %d x %d     %s     %s",
+                        driverLabel(s.renderer), s.outputWidth, s.outputHeight, scale, sync))
+      status:adjustSize()
+   end
+   report()
+   label(_("Game resolution"), 32, 78)
+   -- Pin the active size so custom command-line resolutions are selectable
+   -- and visible on opening, even before the list knows its scroll height.
+   local modes = {{Video.Width, Video.Height}}
+   local labels = {Video.Width .. " x " .. Video.Height .. _(" (current)")}
+   for _, mode in ipairs(dimensions) do
+      if mode[1] ~= Video.Width or mode[2] ~= Video.Height then
+         table.insert(modes, mode)
+         table.insert(labels, mode[1] .. " x " .. mode[2])
+      end
+   end
+   -- Leave room for the vertical scrollbar without forcing a horizontal one.
+   local listHeight = SetPreferredWindowScale and 96 or 144
+   local sizes = menu:addImageListBox(x + 32, y + 98, 210, listHeight, labels)
+   sizes:setSize(232, listHeight)
+   sizes:setSelected(0)
+   sizes:setActionCallback(function() end)
+   local windowScale
+   if SetPreferredWindowScale then
+      label(_("Window on next launch"), 32, 204)
+      windowScale = choice(32, 222, {_("1x (game size)"), _("2x"), _("3x"), _("4x"), _("Largest whole size")},
+                           {1, 2, 3, 4, 0}, original.windowScale)
+   end
+   label(_("Renderer on next launch"), 296, 72)
+   local driver = choice(296, 90, driverNames, drivers, original.preferredRenderer)
+   label(_("Scaling filter"), 296, 116)
+   local filter = choice(296, 134, {_("Classic pixels"), _("Crisp pixel art"), _("Smooth")},
+                         filters, original.filter)
+   label(_("Color profile"), 296, 160)
+   local tone = choice(296, 178, {_("Original colors"), _("Rich colors"), _("Brighter shadows"), _("High contrast")},
+                       tones, original.tone)
+   local shader
+   if #shaders > 1 then
+      label(_("OpenGL shader"), 296, 204)
+      shader = choice(296, 222, shaders, shaders, originalShader)
+   else
+      label(_("Shaders require OpenGL"), 296, 218, Fonts["small"])
+   end
+   local fullscreen = toggle(_("Full Screen"), 32, 252, Video.FullScreen)
+   local keepRatio = toggle(_("Keep menu aspect ratio"), 32, 277, prefs.KeepRatio)
+   local aspect = toggle(_("Movie aspect correction"), 32, 302, original.movieAspect)
+   local integer = toggle(_("Integer scaling"), 296, 252, original.integer)
+   local vsync = toggle(_("Vertical sync"), 296, 277, original.vsync)
+   local lines = toggle(_("Scanlines at 2x or higher"), 296, 302, original.scanlines)
+   label(_("Preview tests the picture only. Integer scaling falls back to fit in small windows."),
+         32, 334, Fonts["small"])
+
+   local function restore()
+      SetVideoPresentation(original.filter, original.integer, original.vsync, original.movieAspect,
+                           original.tone, original.scanlines)
+      if shader and GetShader() ~= originalShader then SetShader(originalShader) end
+   end
+   local function preview()
+      if not SetVideoPresentation(filter(), integer:isMarked(), vsync:isMarked(), aspect:isMarked(),
+                                  tone(), lines:isMarked())
+         or (shader and GetShader() ~= shader() and not SetShader(shader())) then
+         restore()
+         report(_("Display change failed. Try another filter or shader."))
+         return false
+      end
+      report()
+      return true
+   end
+   menu:addHalfButton(_("Cancel (~<Esc~>)"), "escape", x + 62, y + 360, function()
+      restore()
+      menu:stop()
+   end)
+   menu:addHalfButton(_("~!Preview"), "p", x + 227, y + 360, preview)
+   menu:addHalfButton("~!OK", "o", x + 392, y + 360, function()
+      if not preview() then return end
+      local mode = modes[sizes:getSelected() + 1] or modes[1]
+      local resize = mode ~= modes[1] or keepRatio:isMarked() ~= prefs.KeepRatio
+      if resize and not SetVideoSize(mode[1], mode[2], keepRatio:isMarked(), true) then
+         restore()
+         report(_("Could not apply the selected resolution."))
+         return
+      end
+      if fullscreen:isMarked() ~= Video.FullScreen then ToggleFullScreen() end
+      if shader then
+         prefs.VideoShader = shader()
+         Preference.VideoShader = shader()
+      end
+      if windowScale then
+         prefs.VideoWindowScale = windowScale()
+         SetPreferredWindowScale(prefs.VideoWindowScale)
+      end
+      SetPreferredRenderer(driver())
+      prefs.VideoRenderer = driver()
+      prefs.VideoFilter = filter()
+      prefs.VideoTone = tone()
+      prefs.VideoScanlines = lines:isMarked()
+      prefs.VideoIntegerScale = integer:isMarked()
+      prefs.VideoMovieAspect = aspect:isMarked()
+      prefs.VideoVSync = vsync:isMarked()
+      prefs.VideoFullScreen = Video.FullScreen
+      SavePreferences()
+      menu:stop()
+   end)
 end
 
 function BuildVideoOptionsMenu()
@@ -715,6 +944,17 @@ function BuildVideoOptionsMenu()
       {1920, 1440},
       {2560, 1600}
    }
+   if GetVideoPresentation and GetVideoRenderDrivers and SetPreferredRenderer then
+      for _, mode in ipairs({{854, 480}, {960, 540}, {960, 720}, {2560, 1080}, {2560, 1440},
+                             {3440, 1440}, {3840, 2160}}) do
+         table.insert(videoDimensions, mode)
+      end
+      table.sort(videoDimensions, function(a, b)
+         return a[1] < b[1] or (a[1] == b[1] and a[2] < b[2])
+      end)
+      AddDisplayOptions(menu, (Video.Width - 560) / 2, (Video.Height - 416) / 2, videoDimensions)
+      return menu:run()
+   end
    local videoModes = {}
    for _, resolution in ipairs(videoDimensions) do
       table.insert(videoModes, resolution)
@@ -844,7 +1084,12 @@ function RunGameOptionsMenu()
    if (GameCycle > 0) then
       menu:addFullButton(_("Diplomacy (~<F9~>)"), "f9", 16, 40 + 36*3,
          function() RunDiplomacyMenu() end)
-      if IsDebugEnabled then
+      if GetVideoPresentation and SetVideoPresentation then
+         menu:addHalfButton(_("~!Picture"), "p", 16, 40 + 36*4, RunBattlefieldPicture)
+         if IsDebugEnabled then
+            menu:addHalfButton(_("~<D~>ebug"), "d", 134, 40 + 36*4, function() RunDebugMenu() end)
+         end
+      elseif IsDebugEnabled then
          menu:addFullButton(_("~<D~>ebug"), "d", 16, 40 + 36*4,
             function() RunDebugMenu() end)
       end
