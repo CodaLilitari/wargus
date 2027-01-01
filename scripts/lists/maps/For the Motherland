@@ -2208,48 +2208,46 @@ function CleanCustomGame_Lua()
 
 	GameDefinitionSetup("initialise")
 
-	for i=0,15 do
-		timers[i] = nil
-		SetMapTeams(i, nil, nil)
-		ftm_choice[i] = nil
-		ftm_gold[i] = nil
-		ftm_wood[i] = nil
-		ftm_oil[i] = nil
-		aiftm_index[i] = nil
-		aiftm_terminate[i] = nil
-		aiftm_loop[i] = nil
-		aiftm_mana[i] = nil
-		ftm_faction[i] = nil
-		ftm_team[i] = nil
-		ftm_team_tempx[i] = nil
-		ftm_team_tempy[i] = nil
-		ftm_team_x1[i] = nil
-		ftm_team_y1[i] = nil
-		ftm_team_x2[i] = nil
-		ftm_team_y2[i] = nil
-		ftm_team_startx[i] = nil
-		ftm_team_starty[i] = nil
-		ftm_team_orderx[i] = nil
-		ftm_team_ordery[i] = nil
-		for j = 0, 15 do
-			aiftm_action[i][j] = nil
-			aiftm_unit[i][j] = nil
-			aiftm_quantity[i][j] = nil
-			aiftm_x_to[i][j] = nil
-			aiftm_y_to[i][j] = nil
-			aiftm_x_from[i][j] = nil
-			aiftm_y_from[i][j] = nil
-			aiftm_unit_option1[i][j] = nil
-			aiftm_unit_option2[i][j] = nil
-			aiftm_unit2[i][j] = nil
-			aiftm_unit2_option1[i][j] = nil
-			aiftm_unit2_option2[i][j] = nil
-			aiftm_unit3[i][j] = nil
-			aiftm_unit3_option1[i][j] = nil
-			aiftm_unit3_option2[i][j] = nil
-		end
-	end
-	
+	-- The 2012 maps and the Cancel button can reach here without running
+	-- AiRedRibbon_Setup_2014. Release the tables as a whole, including
+	-- ftm_choice, which marks that setup has run for the current map.
+	timers = nil
+	ftm_faction = nil
+	ftm_team = nil
+	ftm_gold = nil
+	ftm_wood = nil
+	ftm_oil = nil
+	ftm_team_startx = nil
+	ftm_team_starty = nil
+	ftm_team_tempx = nil
+	ftm_team_tempy = nil
+	ftm_team_orderx = nil
+	ftm_team_ordery = nil
+	ftm_team_x1 = nil
+	ftm_team_y1 = nil
+	ftm_team_x2 = nil
+	ftm_team_y2 = nil
+	ftm_choice = nil
+	aiftm_action = nil
+	aiftm_unit = nil
+	aiftm_quantity = nil
+	aiftm_x_to = nil
+	aiftm_y_to = nil
+	aiftm_x_from = nil
+	aiftm_y_from = nil
+	aiftm_unit_option1 = nil
+	aiftm_unit_option2 = nil
+	aiftm_unit2 = nil
+	aiftm_unit2_option1 = nil
+	aiftm_unit2_option2 = nil
+	aiftm_unit3 = nil
+	aiftm_unit3_option1 = nil
+	aiftm_unit3_option2 = nil
+	aiftm_loop = nil
+	aiftm_terminate = nil
+	aiftm_index = nil
+	aiftm_mana = nil
+
 	BlueLeader = nil
 	UnitFootmanNum = nil
 	UnitArcherNum = nil
@@ -2536,9 +2534,13 @@ function NewRunSinglePlayerGameMenu()
       RunMap(mapname, nil, wc2.preferences.FogOfWar, 0)
       menu:stop()
     end)
-	--TODO: Cancel Game button doesn't work.
-  menu:addFullButton(_("~!Cancel Game"), "c", offx + 640 - 224 - 16, offy + 360 + 36*2, function() menu:stop(1); RunSinglePlayerTypeMenu(); CleanCustomGame_Lua(); end)		
-				
+  menu:addFullButton(_("~!Cancel Game"), "c", offx + 640 - 224 - 16, offy + 360 + 36*2,
+    function()
+      menu:stop(1)
+      CleanCustomGame_Lua()
+      RunSinglePlayerTypeMenu()
+    end)
+
   local team1x = (Video.Width / 2) - 175
   local team1y = offy + 10 + 240
   local team2x = (Video.Width / 2) + 175
