@@ -28,6 +28,11 @@
 --
 
 function AddSoundOptions(menu, offx, offy, centerx, bottom)
+   -- Sliders and switches preview their changes immediately.
+   local effectsEnabled, effectsVolume = IsEffectsEnabled(), GetEffectsVolume()
+   local musicEnabled, musicVolume = IsMusicEnabled(), GetMusicVolume()
+   local musicPlaying = IsMusicPlaying()
+   local stereo = Preference.StereoSound
    local b
 
    b = menu:addLabel(_("Sound Options"), 128, 11, Fonts["game"])
@@ -176,9 +181,16 @@ function AddSoundOptions(menu, offx, offy, centerx, bottom)
 			     menu:stop()
    end)
 
-   b = menu:addHalfButton(_("Cancel (~<Esc~>)"), "escape", 16, 288 - 40,
-			  function()
-			     menu:stop()
+   b = menu:addHalfButton(_("Cancel (~<Esc~>)"), "escape", 16, 288 - 40, function()
+      SetEffectsEnabled(effectsEnabled)
+      SetEffectsVolume(effectsVolume)
+      SetMusicVolume(musicVolume)
+      Preference.StereoSound = stereo
+      if IsMusicEnabled() ~= musicEnabled then
+         SetMusicEnabled(musicEnabled)
+         if musicEnabled and musicPlaying then MusicStopped() end
+      end
+      menu:stop()
    end)
 end
 
