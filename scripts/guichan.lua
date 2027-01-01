@@ -1331,7 +1331,7 @@ function RunSinglePlayerGameMenu()
 					GameSettings.Presets[i].AIScript = AIStrategyTypes[paitype[i+1]:getSelected() + 1]
 				end
 			end
-			GameSettings.Difficulty   = difficulty:getSelected()
+			GameSettings.Difficulty   = difficulty:getSelected() + 1
 			GameSettings.GameType     = game_type:getSelected() - 1
 			GameSettings.Resources    = rescount:getSelected() - 1
 			GameSettings.RevealMap    = reveal_type:getSelected()
