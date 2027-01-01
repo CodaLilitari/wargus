@@ -19,6 +19,8 @@ function LoadGame(s)
     end
   end
 
+  -- Keep the loaded mission's setting across the reset and the results screen.
+  local difficulty = GameSettings.Difficulty
   RunResultsMenu()
 
   InitGameSettings()
@@ -29,7 +31,10 @@ function LoadGame(s)
   end
 
   if currentCampaign ~= nil then
-	GameSettings.Difficulty = wc2.preferences.LastDifficulty
+    if difficulty < 1 or difficulty > 5 then
+      difficulty = wc2.preferences.LastDifficulty
+    end
+    GameSettings.Difficulty = difficulty
     if GameResult == GameVictory then
       position = position + 1
     elseif (GameResult == GameDefeat) then
@@ -41,7 +46,7 @@ function LoadGame(s)
       RunCampaignSubmenu(currentCampaign, currentRace, currentExp) -- quit to menu
       return
     end
-    RunCampaign(currentCampaign)
+    RunCampaign(currentCampaign, difficulty)
   end
 end
 

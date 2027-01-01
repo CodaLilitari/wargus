@@ -343,7 +343,7 @@ function RunCampaignSubmenu(campaign)
 
 end
 
-function RunCampaign(campaign)
+function RunCampaign(campaign, difficulty)
   Load(campaign)
 
   if (CurrentCampaignRace == "human") then
@@ -359,7 +359,7 @@ function RunCampaign(campaign)
   currentCampaign = campaign
 
   while (position <= table.getn(campaign_steps)) do
-	GameSettings.Difficulty = wc2.preferences.LastDifficulty
+    GameSettings.Difficulty = difficulty or wc2.preferences.LastDifficulty
     campaign_steps[position]()
     if (GameResult == GameVictory) then
       position = position + 1
