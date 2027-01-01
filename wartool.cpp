@@ -3410,35 +3410,19 @@ int main(int argc, char** argv)
 							unsigned char *buf = new unsigned char[sz];
 							f.read((char*)buf, sz);
 							unsigned char* currentBuffer = buf + Todo[u].Arg3;
-							std::ofstream of;
-							unsigned char *str;
-							// human
-							of.open(std::string(Dir) + TEXT_PATH "/human/victory.txt", std::ios::binary);
-							str = ConvertString(currentBuffer, 0);
-							of.write((char*)str, strlen((char*)str));
-							of.close();
-							free(str);
-							// orc
-							currentBuffer += strlen((char*)currentBuffer) + 1;
-							of.open(std::string(Dir) + TEXT_PATH "/orc/victory.txt", std::ios::binary);
-							str = ConvertString(currentBuffer, 0);
-							of.write((char*)str, strlen((char*)str));
-							of.close();
-							free(str);
-							// human-exp
-							currentBuffer += strlen((char*)currentBuffer) + 1;
-							of.open(std::string(Dir) + TEXT_PATH "/human-exp/victory.txt", std::ios::binary);
-							str = ConvertString(currentBuffer, 0);
-							of.write((char*)str, strlen((char*)str));
-							of.close();
-							free(str);
-							// orc-exp
-							currentBuffer += strlen((char*)currentBuffer) + 1;
-							of.open(std::string(Dir) + TEXT_PATH "/orc-exp/victory.txt", std::ios::binary);
-							str = ConvertString(currentBuffer, 0);
-							of.write((char*)str, strlen((char*)str));
-							of.close();
-							free(str);
+							for (const char *campaign : {"human", "orc", "human-exp", "orc-exp"}) {
+								const std::string path = std::string(Dir) + "/" TEXT_PATH "/" + campaign + "/victory.txt";
+								CheckPath(path.c_str());
+								std::ofstream out(path, std::ios::binary);
+								unsigned char *str = ConvertString(currentBuffer, 0);
+								out.write((char *)str, strlen((char *)str));
+								out.close();
+								free(str);
+								if (!out) {
+									error("Can't write campaign victory text", path.c_str());
+								}
+								currentBuffer += strlen((char *)currentBuffer) + 1;
+							}
 
 							delete[] buf;
 						}
