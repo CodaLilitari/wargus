@@ -27,12 +27,28 @@
 --      Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 --
 
+-- These slots are part of the saved AI program. Revisit the same targets
+-- instead of adding a permanent request at every expansion and attack wave.
+local function planExpansion()
+  -- Keep one planned expansion. Workers can still request distant depots.
+  return AiSet(AiCityCenter(), 2)
+end
+
+local function planBarracks()
+  local player = AiPlayer()
+  local halls = GetPlayerData(player, "UnitTypesCount", AiCityCenter())
+              + GetPlayerData(player, "UnitTypesCount", AiBetterCityCenter())
+              + GetPlayerData(player, "UnitTypesCount", AiBestCityCenter())
+  -- Wait for a second working base before funding a third production line.
+  return AiSet(AiBarracks(), halls > 1 and 3 or 2)
+end
+
 local end_loop_funcs = {
   function() DebugPrint("Looping !\n") return false end,
 
 -- EXPANSION AND DEFENSE
 
-  function() return AiNeed(AiCityCenter()) end,
+  planBarracks,
   function() return AiNeed(AiLumberMill()) end,
   function() return AiNeed(AiTower()) end,
   function() return AiUpgradeTo(AiCannonTower()) end,
@@ -139,8 +155,8 @@ local land_funcs = {
 
 -- EXPANSION
 
-  function() return AiNeed(AiCityCenter()) end,
-  function() return AiNeed(AiBarracks()) end,
+  planExpansion,
+  planBarracks,
 
 -- ATTACK!!
 
@@ -183,7 +199,7 @@ local land_funcs = {
 -- EXPANSION
 
   function() return AiSet(AiWorker(), 45) end,
-  function() return AiNeed(AiCityCenter()) end,
+  planExpansion,
   function() return AiNeed(AiTower()) end,
   function() return AiUpgradeTo(AiCannonTower()) end,
   function() return AiNeed(AiTower()) end,
@@ -199,7 +215,7 @@ local land_funcs = {
   function() return AiResearch(AiUpgradeEliteShooter3()) end,
 
   function() return AiSet(AiWorker(), 40) end,
-  function() return AiNeed(AiCityCenter()) end,
+  planBarracks,
   
 
 -- SECOND BIG WAVE
@@ -277,8 +293,8 @@ local land_funcs = {
 
 -- ANOTHER EXPANSION, ANOTHER BIG ATTACK
 
-  function() return AiNeed(AiBarracks()) end,
-  function() return AiNeed(AiBarracks()) end,
+  planExpansion,
+  planBarracks,
 
   function() return AiForce(5, {AiSoldier(), 0, AiEliteShooter(), 15, AiCavalry(), 0, AiCavalryMage(), 40, AiCatapult(), 0, AiMage(), 4}, true) end,
   function() return AiForce(6, {AiSoldier(), 0, AiEliteShooter(), 10, AiCavalry(), 0, AiCavalryMage(), 20, AiCatapult(), 2, AiMage(), 0}, true) end,
