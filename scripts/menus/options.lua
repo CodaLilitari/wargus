@@ -598,50 +598,32 @@ function RunSpeedsMenu()
    l:adjustSize()
    menu:add(l, 234 - l:getWidth(), 80)
 
-   menu:addLabel(_("Mouse Scroll Speed"), 12, 112, Fonts["game"], false)
+   local function addScrollSpeed(label, y, getSpeed, setSpeed)
+      menu:addLabel(label, 12, y, Fonts["game"], false)
 
-   local mousescrollspeed = {}
-   -- slider button to decrease slider value
-   mousescrollspeed = menu:addImageLeftSliderButton("", nil, 21, 128, function() mousescrollspeed:setValue(mousescrollspeed:getValue() - .5); SetMouseScrollSpeed(mousescrollspeed:getValue()) end)
+      local slider
+      local function apply()
+         setSpeed(slider:getValue())
+      end
+      -- The engine stores scroll speeds as integers. Each click moves one step.
+      local function step(delta)
+         slider:setValue(slider:getValue() + delta)
+         apply()
+      end
+      menu:addImageLeftSliderButton("", nil, 21, y + 16, function() step(-1) end)
+      menu:addImageRightSliderButton("", nil, 213, y + 16, function() step(1) end)
+      slider = menu:addImageSlider(1, 10, 172, 18, 41, y + 16, g_marker, g_slider, apply)
+      slider:setValue(getSpeed())
 
-   -- slider button to decrease slider value
-   mousescrollspeed = menu:addImageRightSliderButton("", nil, 213, 128, function() mousescrollspeed:setValue(mousescrollspeed:getValue() + .5); SetMouseScrollSpeed(mousescrollspeed:getValue()) end)
+      menu:addLabel(_("slow "), 22, y + 36, Fonts["small"], false)
+      local fast = Label(_("fast"))
+      fast:setFont(Fonts["small"])
+      fast:adjustSize()
+      menu:add(fast, 234 - fast:getWidth(), y + 36)
+   end
 
-   -- slider itself
-   mousescrollspeed = menu:addImageSlider(1, 10, 172, 18, 41, 128, g_marker, g_slider, function() SetMouseScrollSpeed(mousescrollspeed:getValue()) end)
-
-   -- set the value so the game saves it
-   mousescrollspeed:setValue(GetMouseScrollSpeed())
-
-   menu:addLabel(_("slow "), 22, 148, Fonts["small"], false)
-   local l = Label(_("fast"))
-   l:setFont(Fonts["small"])
-   l:adjustSize()
-   menu:add(l, 228 - l:getWidth() + 6, 148)
-
-   menu:addLabel(_("Key Scroll Speed"), 12, 180, Fonts["game"], false)
-
-   local keyscrollspeed = {}
-   -- slider button to decrease slider value
-   keyscrollspeed = menu:addImageLeftSliderButton("", nil, 21, 196, function() keyscrollspeed:setValue(keyscrollspeed:getValue() - .5); SetMouseScrollSpeed(keyscrollspeed:getValue()) end)
-
-   -- slider button to decrease slider value
-   keyscrollspeed = menu:addImageRightSliderButton("", nil, 213, 196, function() keyscrollspeed:setValue(keyscrollspeed:getValue() + .5); SetMouseScrollSpeed(keyscrollspeed:getValue()) end)
-
-   -- slider itself
-   keyscrollspeed = menu:addImageSlider(1, 10, 172, 18, 41, 196, g_marker, g_slider,
-					function()
-					   SetKeyScrollSpeed(keyscrollspeed:getValue())
-   end)
-
-   -- set the value so the game saves it
-   keyscrollspeed:setValue(GetKeyScrollSpeed())
-
-   menu:addLabel(_("slow "), 22, 216, Fonts["small"], false)
-   local l = Label(_("fast"))
-   l:setFont(Fonts["small"])
-   l:adjustSize()
-   menu:add(l, 228 - l:getWidth() + 6, 216)
+   addScrollSpeed(_("Mouse Scroll Speed"), 112, GetMouseScrollSpeed, SetMouseScrollSpeed)
+   addScrollSpeed(_("Key Scroll Speed"), 180, GetKeyScrollSpeed, SetKeyScrollSpeed)
 
    menu:addHalfButton("~!OK", "o", 16 + 12 + 106, 288 - 40,
 		      function()
