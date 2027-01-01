@@ -130,7 +130,35 @@ DefineBoolFlags("Center", "WoodImprove", "OilImprove")
 -------------------------------------------------------------------------------
 --	Music play list -	Insert your titles here
 -------------------------------------------------------------------------------
-wargus.playlist = { "music/Orc Briefing" .. wargus.music_extension }
+-- Keep the configured format when it exists. Older imports can name a
+-- missing WAV file, and conversion can leave a mix of Ogg and WAV tracks.
+function wargus.MusicFile(title)
+  local name = "music/" .. title
+  local preferred = name .. wargus.music_extension
+  if CanAccessFile(preferred) then
+    return preferred
+  end
+  for _, ext in ipairs({".ogg", ".wav", ".mid"}) do
+    if ext ~= wargus.music_extension and CanAccessFile(name .. ext) then
+      return name .. ext
+    end
+  end
+  return preferred
+end
+
+function wargus.BattlePlaylist(faction)
+  local playlist = {}
+  local count = wargus.bne and 6 or 5
+  for i = 1, count do
+    local file = wargus.MusicFile(faction .. " Battle " .. i)
+    if CanAccessFile(file) then
+      table.insert(playlist, file)
+    end
+  end
+  return playlist
+end
+
+wargus.playlist = { wargus.MusicFile("Orc Briefing") }
 
 --  Set the game name. It's used so we can mantain different savegames
 --  and setting. Might also be used for multiplayer.
@@ -469,7 +497,7 @@ SetTitleScreens(
   {Image = "videos/logo.ogv"},
   {Image = "videos/gameintro.ogv"},
   {Image = "ui/title.png", StretchMode = (wc2 and wc2.preferences and wc2.preferences.KeepRatio and "keep-ratio") or "stretch",
-  Music = "music/Orc Briefing" .. wargus.music_extension, Timeout = 20}
+  Music = wargus.MusicFile("Orc Briefing"), Timeout = 20}
 )
 
 InitFuncs:add(function()

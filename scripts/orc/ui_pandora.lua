@@ -56,12 +56,7 @@ DefineCursor({
 --	* Race orc.
 --;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-wargus.playlist = { "music/Orc Battle 1" .. wargus.music_extension, "music/Orc Battle 2" .. wargus.music_extension, "music/Orc Battle 3" .. wargus.music_extension,
-	"music/Orc Battle 4" .. wargus.music_extension, "music/Orc Battle 5" .. wargus.music_extension }
-
-if (wargus.bne == true) then
-	table.insert(wargus.playlist, "music/Orc Battle 6" .. wargus.music_extension)
-end
+wargus.playlist = wargus.BattlePlaylist("Orc")
 
 function OrcScreen(screen_width, screen_height)
   local info_panel_x = 0

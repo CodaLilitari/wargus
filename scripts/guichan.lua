@@ -1086,11 +1086,11 @@ end
 
 function RunSinglePlayerTypeMenu()
 
-  wargus.playlist = { "music/Orc Briefing" .. wargus.music_extension }
+  wargus.playlist = { wargus.MusicFile("Orc Briefing") }
   SetDefaultRaceView()
 
   if not (IsMusicPlaying()) then
-    PlayMusic("music/Orc Briefing" .. wargus.music_extension)
+    PlayMusic(wargus.MusicFile("Orc Briefing"))
   end
 
   local menu = WarMenu()
@@ -1598,11 +1598,11 @@ function RunSinglePlayerGameMenu()
 end
 
 function BuildProgramStartMenu()
-  wargus.playlist = { "music/Orc Briefing" .. wargus.music_extension }
+  wargus.playlist = { wargus.MusicFile("Orc Briefing") }
   SetDefaultRaceView()
 
   if not (IsMusicPlaying()) then
-    PlayMusic("music/Orc Briefing" .. wargus.music_extension)
+    PlayMusic(wargus.MusicFile("Orc Briefing"))
   end
 
   local menu = WarMenu()
@@ -1634,8 +1634,8 @@ function BuildProgramStartMenu()
     if (time > 2000) then
       time = 0
       RunDemo()
-      wargus.playlist = { "music/Orc Briefing" .. wargus.music_extension }
-      PlayMusic("music/Orc Briefing" .. wargus.music_extension)
+      wargus.playlist = { wargus.MusicFile("Orc Briefing") }
+      PlayMusic(wargus.MusicFile("Orc Briefing"))
     end
   end
   local listener = LuaActionListener(function(s) checkRunDemo() end)

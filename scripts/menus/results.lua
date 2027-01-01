@@ -65,19 +65,19 @@ function RunResultsMenu()
     result = _("Victory!")
     if (human) then
       background = hvictory
-      PlayMusic("music/Human Victory" .. wargus.music_extension)
+      PlayMusic(wargus.MusicFile("Human Victory"))
     else
       background = ovictory
-      PlayMusic("music/Orc Victory" .. wargus.music_extension)
+      PlayMusic(wargus.MusicFile("Orc Victory"))
     end
   elseif (GameResult == GameDefeat) then
     result = _("Defeat!")
     if (human) then
       background = hdefeat
-      PlayMusic("music/Human Defeat" .. wargus.music_extension)
+      PlayMusic(wargus.MusicFile("Human Defeat"))
     else
       background = odefeat
-      PlayMusic("music/Orc Defeat" .. wargus.music_extension)
+      PlayMusic(wargus.MusicFile("Orc Defeat"))
     end
   elseif (GameResult == GameDraw) then
     result = _("Draw!")

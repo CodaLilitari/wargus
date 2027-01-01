@@ -37,10 +37,10 @@ function Briefing(title, objs, bg, text, voices)
   wargus.playlist = {}
   if (CurrentCampaignRace == "human") then
     Load("scripts/human/ui.lua")
-    PlayMusic("music/Human Briefing" .. wargus.music_extension)
+    PlayMusic(wargus.MusicFile("Human Briefing"))
   elseif (CurrentCampaignRace == "orc") then
     Load("scripts/orc/ui.lua")
-    PlayMusic("music/Orc Briefing" .. wargus.music_extension) -- orc briefing music is same as main menu
+    PlayMusic(wargus.MusicFile("Orc Briefing")) -- orc briefing music is same as main menu
   else
     StopMusic()
   end
@@ -301,11 +301,11 @@ function RunCampaignSubmenu(campaign)
 	SavePreferences()
   end
  
-  wargus.playlist = { "music/Orc Briefing" .. wargus.music_extension }
+  wargus.playlist = { wargus.MusicFile("Orc Briefing") }
   SetDefaultRaceView()
 
   if not (IsMusicPlaying()) then
-    PlayMusic("music/Orc Briefing" .. wargus.music_extension)
+    PlayMusic(wargus.MusicFile("Orc Briefing"))
   end
 
   local menu = WarMenu()
