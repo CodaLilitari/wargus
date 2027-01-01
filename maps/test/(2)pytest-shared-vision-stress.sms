@@ -1,0 +1,92 @@
+-- Two human clients exercise fog updates as workers mine and troops meet.
+print("PYTEST_SHARED_VISION_STRESS_LOADED")
+SetStartView(0, 8, 8)
+SetStartView(1, 39, 23)
+SetPlayerData(0, "RaceName", "human")
+SetPlayerData(1, "RaceName", "orc")
+SetPlayerData(15, "RaceName", "neutral")
+LoadTileModels("scripts/tilesets/summer.lua")
+for y = 0, 31 do
+  for x = 0, 47 do
+    SetTile(96, x, y, 0)
+  end
+end
+
+for p = 0, 1 do
+  SetSpeedResourcesHarvest(p, "gold", 1000)
+  SetSpeedResourcesReturn(p, "gold", 1000)
+end
+if MapUnitsInit then MapUnitsInit() end
+
+CreateUnit("unit-town-hall", 0, {2, 4})
+CreateUnit("unit-great-hall", 1, {42, 24})
+local west = CreateUnit("unit-gold-mine", 15, {11, 4})
+local east = CreateUnit("unit-gold-mine", 15, {34, 24})
+SetResourcesHeld(west, 400)
+SetResourcesHeld(east, 400)
+for i = 0, 2 do
+  CreateUnit("unit-peasant", 0, {8, 4 + i})
+  CreateUnit("unit-peon", 1, {39, 24 + i})
+end
+
+-- Player slots are shuffled at startup. Use the actual race for orders,
+-- including for reinforcements created after the map has initialized.
+local function forPlayer(unit, player)
+  return ConvertUnitType(unit, GetPlayerData(player, "RaceName"))
+end
+
+local function attack()
+  local left = forPlayer("unit-footman", 0)
+  local right = forPlayer("unit-footman", 1)
+  for y = 14, 16 do
+    CreateUnit(left, 0, {14, y})
+    CreateUnit(right, 1, {33, y})
+  end
+  OrderUnit(0, left, {14, 14, 14, 16}, {33, 15}, "attack")
+  OrderUnit(1, right, {33, 14, 33, 16}, {14, 15}, "attack")
+  print("PYTEST_SHARED_VISION_STRESS_WAVE", GameCycle)
+end
+
+AddTrigger(function() return GameCycle == 5 end, function()
+  OrderUnit(0, forPlayer("unit-peasant", 0), {8, 4, 8, 6}, {11, 4, 13, 6}, "resource")
+  OrderUnit(1, forPlayer("unit-peasant", 1), {39, 24, 39, 26}, {34, 24, 36, 26}, "resource")
+  print("PYTEST_SHARED_VISION_STRESS_OPENING_ORDERS")
+  attack()
+end)
+
+AddTrigger(function()
+  return GameCycle > 5 and GetUnitVariable(west, "ResourcesHeld") == 0
+    and GetUnitVariable(east, "ResourcesHeld") == 0
+end, function()
+  print("PYTEST_SHARED_VISION_STRESS_MINE_EXHAUSTED", GameCycle)
+end)
+
+-- Queue only the local player's order. Observe both directions once the
+-- command has had time to travel through the multiplayer command queue.
+local function sharing(player)
+  return Players[player]:HasSharedVisionWith(Players[1 - player])
+end
+
+AddTrigger(function() return GameCycle % 120 == 30 end, function()
+  local player = GetThisPlayer()
+  SetSharedVision(player, not sharing(player), 1 - player)
+  return true
+end)
+
+local toggles = 0
+AddTrigger(function() return GameCycle % 120 == 90 end, function()
+  local expected = toggles % 2 == 0
+  assert(sharing(0) == expected and sharing(1) == expected, "shared vision did not change")
+  toggles = toggles + 1
+  print("PYTEST_SHARED_VISION_STRESS_TOGGLE", toggles, GameCycle, tostring(expected))
+  if toggles % 5 == 0 then attack() end
+  if toggles == 25 then
+    local kills = GetPlayerData(0, "TotalKills") + GetPlayerData(1, "TotalKills")
+    assert(kills > 0, "no combat recorded")
+    local gold0 = GetPlayerData(0, "TotalResources", "gold")
+    local gold1 = GetPlayerData(1, "TotalResources", "gold")
+    assert(gold0 > 0 and gold1 > 0, "both players must deliver gold")
+    print("PYTEST_SHARED_VISION_STRESS_LONG_RUN_REACHED", GameCycle, kills, gold0, gold1)
+  end
+  return true
+end)

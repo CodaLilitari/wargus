@@ -1,0 +1,2 @@
+DefinePlayerTypes("person", "person")
+PresentMap("Pytest Shared Vision Stress", 2, 48, 32, 1)
