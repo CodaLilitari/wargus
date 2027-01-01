@@ -398,6 +398,7 @@ local defaultPreferences = {
 	EffectsVolume = 128,
 	EnableKeyboardScrolling = true, --  Enable/disable keyboard scrolling.
 	EnableMouseScrolling = true,    --  Enable/disable mouse scrolling.
+	EnableFastEdgeScrolling = true, --  Holding Control accelerates screen-edge scrolling.
 	EnhancedEffects = true,
 	FogOfWar = true,
 	GameSpeed = 30,
@@ -412,7 +413,7 @@ local defaultPreferences = {
 	MineNotifications = true,
 	MinimapWithTerrain = true,      --  Choose your default for minimap with/without terrain.
 	MouseScrollSpeed = 1,
-	MouseScrollSpeedControl = 15,   --  Same as above if Control is pressed
+	MouseScrollSpeedControl = 15,   --  Pixels per mouse pixel while dragging with Ctrl and the middle button.
 	MouseScrollSpeedDefault = 4,    --  While middle-mouse is pressed: Pixels to move per scrolled mouse pixel, negative = reversed
 	MusicEnabled = true,
 	MusicVolume = 128,
@@ -503,6 +504,9 @@ SetLeaveStops(wc2.preferences.LeaveStopScrolling)
 SetLocalPlayerName(wc2.preferences.PlayerName)
 SetMinimapTerrain(wc2.preferences.MinimapWithTerrain)
 SetMouseScroll(wc2.preferences.EnableMouseScrolling)
+if SetFastEdgeScroll then
+	SetFastEdgeScroll(wc2.preferences.EnableFastEdgeScrolling)
+end
 SetKeyScrollSpeed(wc2.preferences.KeyScrollSpeed)
 SetMouseScrollSpeed(wc2.preferences.MouseScrollSpeed)
 SetMouseScrollSpeedControl(wc2.preferences.MouseScrollSpeedControl)

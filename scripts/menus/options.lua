@@ -408,6 +408,13 @@ function RunPreferencesMenu()
          SavePreferences()
    end)
 
+   local fastEdgeScroll
+   if SetFastEdgeScroll and GetFastEdgeScroll then
+      fastEdgeScroll = menu:addImageCheckBox(_("Fast edges with Ctrl"), 225, 28 + 19 * 10 + 10,
+                                             offi, offi2, oni, oni2, function() end)
+      fastEdgeScroll:setMarked(GetFastEdgeScroll())
+   end
+
    menu:addLabel(_("~!* - requires restart"), 10, 10 + 18 * 16, Fonts["game"], false)
 
    menu:addHalfButton("~!OK", "o", 230, 352 - 40,
@@ -425,6 +432,10 @@ function RunPreferencesMenu()
 			 wc2.preferences.SimplifiedAutoTargeting = Preference.SimplifiedAutoTargeting
           wc2.preferences.FogOfWarType = fogOfWarTypes[fogOfWarType:getSelected() + 1]
           wc2.preferences.FogOfWarBilinear = fowBilinear:isMarked()
+          if fastEdgeScroll then
+             wc2.preferences.EnableFastEdgeScrolling = fastEdgeScroll:isMarked()
+             SetFastEdgeScroll(wc2.preferences.EnableFastEdgeScrolling)
+          end
           
 			 if (not IsNetworkGame()) then
 			    wc2.preferences.FogOfWar = fogOfWar:isMarked()
