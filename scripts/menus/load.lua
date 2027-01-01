@@ -1,3 +1,27 @@
+-- A save restores Lua tables in place, including the old profile's scores
+-- and settings. Keep those writes separate from the current player's table.
+local function StartSavedGameWithCurrentProfile(path)
+  local profile = wc2.preferences
+  local start = GameStarting
+  local function restoreProfile()
+    wc2.preferences = profile
+    GameStarting = start
+  end
+  local function onStart()
+    -- The normal startup callback reads ShowTips before play begins.
+    restoreProfile()
+    start()
+  end
+
+  wc2.preferences = {}
+  GameStarting = onStart
+  StartSavedGame(path)
+  if GameStarting == onStart then
+    -- Loading can finish without entering the game loop.
+    restoreProfile()
+  end
+end
+
 function LoadGame(s)
   LoadGameFile = nil
   currentCampaign = nil
@@ -7,7 +31,7 @@ function LoadGame(s)
 
   while (loop) do
     InitGameVariables()
-    StartSavedGame(s)
+    StartSavedGameWithCurrentProfile(s)
     Briefing = origBriefing
     if (GameResult ~= GameRestart) then
       loop = false
