@@ -28,7 +28,7 @@
 -- player configuration
 SetupPlayer(0, "man", "ai_redribbon_2014", 5000, 4500, 5000, 49, 165)
 SetupPlayer(1, "orc", "ai_redribbon_2014", 7000, 6500, 5000, 50, 68)
-SetupPlayer(2, "orc", "ai_red1", 25000, 15000, 15000, 37, 248)
+SetupPlayer(2, "orc", "ai_red_2014", 25000, 15000, 15000, 37, 248)
 SetupPlayer(3, "man", "ai_red_2014", 25000, 15000, 15000, 36, 8)
 SetupPlayer(4, "man", "ai-passive", 0, 0, 0, 32, 252)
 
@@ -16609,11 +16609,18 @@ ftm_team_y2[3] = 256
 	
 ftm_choice[0] = 3
 ftm_choice[1] = 2
-ftm_index_start[1] = 51
-ftm_index_end[1] = 65
-ftm_index_start[0] = 1
-ftm_index_end[0] = 15
 
+-- Set up the two armies after the engine converts the starting units
+-- to each side's race. Pickers 3 and 2 supply armies 0 and 1.
+for player = 0, 1 do
+	UnitDatabaseSetup(GetPlayerData(player, "RaceName"), player)
+	if IsNetworkGame() then
+		-- The lobby assigns passive AI to the two fixed army slots.
+		-- Their map script is what transfers each player's units.
+		OldSetAiType(player, "ai_redribbon_2014")
+	end
+end
+local ftm_origin_x, ftm_origin_y = {}, {}
 ftm_origin_x[1] = 38
 ftm_origin_y[1] = 34
 ftm_origin_x[2] = 38
@@ -16676,6 +16683,12 @@ ftm_origin_y[64] = 237
 ftm_origin_x[65] = 30
 ftm_origin_y[65] = 230
 
+-- Convert this map's two legacy ranges to per-army unit indices.
+for i = 1, 15 do
+	AiRedRibbon_Define_Origin_2014(0, i, ftm_origin_x[i], ftm_origin_y[i])
+	AiRedRibbon_Define_Origin_2014(1, i, ftm_origin_x[50+i], ftm_origin_y[50+i])
+end
+
 ftm_team_startx[0] = 31
 ftm_team_starty[0] = 31
 ftm_team_startx[1] = 29
@@ -16701,7 +16714,7 @@ AddTrigger(
 	function()	if (GameCycle == 5) then
 					AiRedRibbon_Diplomacy_2014(0, 14)
 					AiRedRibbon_Diplomacy_Neutral_2014(0, 14, 15)
-					AiRedRibbon_Pickers_Add_2014(8, 14)
+					AiRedRibbon_Pickers_Add_2014(2, 3)
 				end
 return true end)
 
