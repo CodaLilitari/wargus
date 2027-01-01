@@ -105,6 +105,7 @@ CustomStartup = function()
       return true
     end)
     AddTrigger(function() return GameCycle == (loading and 150 or 90) end, function()
+      check(GameSettings.AiChecksDependencies, "skirmish AI lost its upgrade requirements")
       local a, b = Players[0], Players[2]
       check(not a:IsAllied(b) and not b:IsAllied(a), "alliance restored")
       check(not a:HasSharedVisionWith(b) and not b:HasSharedVisionWith(a), "vision restored")
@@ -121,6 +122,9 @@ CustomStartup = function()
   RunSinglePlayerGameMenu()
   startButton()
   loading = true
+  -- Loading the match must restore its saved rules, even if the current
+  -- session has the opposite setting.
+  GameSettings.AiChecksDependencies = false
   LoadGame("~save/teams.sav.gz")
   assert(finished and failures == 0, "skirmish setup did not match the menu")
   print("QA_SKIRMISH_OK")

@@ -954,7 +954,16 @@ function RunMap(map, objective, fow, revealmap, results)
         SetFogOfWar(false)
       end
     end
+    -- Apply the tech tree before the AI can queue upgrades. Campaign scripts
+    -- supply their own starting forces and replays carry the recorded rules.
+    local checks = GameSettings.AiChecksDependencies
+    if checks ~= nil and not IsReplayGame() then
+      GameSettings.AiChecksDependencies = currentCampaign == nil or Preference.AiChecksDependencies
+    end
     StartMap(map)
+    if checks ~= nil then
+      GameSettings.AiChecksDependencies = checks
+    end
     if GameResult ~= GameRestart then
       loop = false
     else
