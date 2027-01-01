@@ -100,7 +100,7 @@ static char* ArchiveDir;
 static int CDType;
 
 /**
-**  Russian localization archive (War2Patch.mpq) found next to the Warcraft II data.
+**  Standard BNE patches and Russian translations share the name War2Patch.mpq.
 */
 static bool HasWar2Patch = false;
 static char War2PatchPath[8192] = {'\0'};
@@ -109,6 +109,7 @@ static char War2PatchPath[8192] = {'\0'};
 **  Whether the strings currently converted by ConvertString use CP1251.
 */
 static bool TextUsesCp1251 = false;
+static bool HasRussianText = false;
 
 // Width of game font
 static int game_font_width;
@@ -596,22 +597,43 @@ static bool StartsWithNoCase(const char* str, const char* prefix)
 	return true;
 }
 
+// Look for a Cyrillic word in the text region of this patch table. Scan
+// the whole region before decoding its first (possibly short) string.
+// A single western accented letter is insufficient to select CP1251.
+static bool TableUsesCp1251(const char *filename, int textOffset)
+{
+	std::ifstream table(filename, std::ios::binary);
+	table.seekg(textOffset);
+	unsigned int letters = 0;
+	char byte;
+	while (table.get(byte)) {
+		const auto c = static_cast<unsigned char>(byte);
+		if (c >= 0xc0 || c == 0xa8 || c == 0xb8) {
+			if (++letters == 3) {
+				return true;
+			}
+		} else {
+			letters = 0;
+		}
+	}
+	return false;
+}
+
 /**
-**  Try to extract a file from War2Patch.mpq (Russian localization of the English
-**  Battle.net Edition).
+**  Try to extract a text table from the optional Battle.net Edition patch.
 */
 static bool ExtractFromWar2Patch(const char* arcfile, const char* extract)
 {
 	if (!HasWar2Patch || arcfile == nullptr) {
 		return false;
 	}
-	// War2Patch.mpq only overrides text tables (Rez\*.tbl); skip it for other files.
+	// Only read text overrides (Rez\*.tbl) from the patch.
 	size_t len = strlen(arcfile);
 	if (len < 4 || !StartsWithNoCase(arcfile + len - 4, ".tbl")) {
 		return false;
 	}
 	if (ExtractMPQFile(War2PatchPath, (char*)arcfile, (char*)extract, false) == 0) {
-		printf("Using Russian localization file %s from %s\n", arcfile, War2PatchPath);
+		printf("Using patched text table %s from %s\n", arcfile, War2PatchPath);
 		return true;
 	}
 	return false;
@@ -675,7 +697,7 @@ static bool CopyLocalizedAudio(const char* arcfile, const char* extract)
 	if (!out) {
 		return false;
 	}
-	printf("Using Russian voice file %s for %s\n", local, arcfile);
+	printf("Using local voice file %s for %s\n", local, arcfile);
 	return true;
 }
 #endif
@@ -3153,7 +3175,7 @@ int main(int argc, char** argv)
 			if (stat(buf, &patchStat) == 0) {
 				strncpy(War2PatchPath, buf, sizeof(War2PatchPath) - 1);
 				HasWar2Patch = true;
-				printf("Found Russian localization archive \"%s\"\n", War2PatchPath);
+				printf("Found Battle.net Edition patch archive \"%s\"\n", War2PatchPath);
 				break;
 			}
 		}
@@ -3352,7 +3374,8 @@ int main(int argc, char** argv)
 					printf("Failed to extract \"%s\"\n", (char*)Todo[u].ArcFile);
 				}
 				bool prevCp1251 = TextUsesCp1251;
-				TextUsesCp1251 = fromPatch;
+				TextUsesCp1251 = fromPatch && TableUsesCp1251(extract, Todo[u].Arg3);
+				HasRussianText = HasRussianText || TextUsesCp1251;
 				switch (Todo[u].Arg2) { // same mapping as outer loop
 					case 'S':
 						{
@@ -3578,7 +3601,7 @@ int main(int argc, char** argv)
 		fprintf(f, "wargus.bne = false\n");
 	}
 	fprintf(f, "wargus.game_font_width = %d\n", game_font_width);
-	fprintf(f, "wargus.russian_data = %s\n", HasWar2Patch ? "true" : "false");
+	fprintf(f, "wargus.russian_data = %s\n", HasRussianText ? "true" : "false");
 	if (CDType & CD_RUSSIAN) {
 		fprintf(f, "wargus.cyrillic_fonts = true\n");
 		fprintf(f, "SetFontCodePage(866)\n");
