@@ -1,4 +1,20 @@
-# About Wargus
+# Wargus · Coda Preview 4
+
+**[Download Wargus for Windows x64](https://github.com/CodaLilitari/wargus/releases/download/coda-preview-4/Wargus-Coda-Preview-4-Windows-x64.zip)** · [Release notes and checksums](https://github.com/CodaLilitari/wargus/releases/tag/coda-preview-4) · [Installation and troubleshooting](doc/CodaPreview4.md)
+
+This independent preview updates an existing Wargus installation. You need a working extraction from your own Warcraft II game. The ZIP includes the matching SDL3 build of Stratagus. Your game data, music and any media packs you generate stay on your machine.
+
+1. Make a new folder. Copy your extracted files into its `data` subfolder. Look for `data/scripts/wc2-config.lua`.
+2. Extract the ZIP **last** into the new parent folder. Merge the folders and replace files in this copy.
+3. Run **Play Wargus.cmd**. For a graphics fallback, run **Play Wargus - Software.cmd**.
+
+In a match, open **Options (F5) → Picture** to compare filters and colors. For 2× sprites and movies or 48 kHz audio, follow the [local media recipe](https://github.com/CodaLilitari/wargus/blob/coda-preview-4/recipes/README.md).
+
+The [tagged game scripts](https://github.com/CodaLilitari/wargus/tree/coda-preview-4) go with the [tagged engine](https://github.com/CodaLilitari/stratagus/tree/coda-preview-4). The default branch keeps the upstream code baseline with these fork notes. Use the tags to build Preview 4.
+
+---
+
+## Upstream Wargus
 
 ![Build Status](https://github.com/Wargus/wargus/actions/workflows/build.yml/badge.svg)
 
@@ -9,14 +25,14 @@ The game looks and sounds exactly like Warcraft 2.
 The gameplay is very close to Warcraft 2's gameplay, with slight enhancements more similar to Starcraft.
 You can find more details on Wargus at [stratagus.com](https://stratagus.com).
 
-### Downloads
+### Upstream downloads
 
-Every release of Wargus comes with a Windows installer, a macOS `dmg` and a Linux AppImage:
+See the original project for its available platforms and packages.
 
 - [Latest stable release](https://github.com/Wargus/wargus/releases/latest)
 - [Latest unstable build](https://github.com/Wargus/wargus/releases/tag/master-builds)
 
-### Extracting data for macOS
+### Upstream macOS extraction
 
 In order to play Wargus on macOS you first need to extract the game data from your Warcraft 2 installer. The built-in extractor tool is currently not working correctly, but you can use
 [this third-party script](https://github.com/shinra-electric/Stratagus-Data-Extractor-Script) for now. <br>
