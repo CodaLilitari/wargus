@@ -2030,14 +2030,13 @@ int CopyMusic(void)
 **  Convert Ripped WAV music files to OGG
 */
 
-int ConvertMusic(void)
+static void ConvertMusic(void)
 {
 	struct stat st;
 	char buf[8192] = {'\0'};
 	char *cmd;
 	int cmdlen;
 	int ret, i;
-	int count = 0;
 
 	for ( i = 0; MusicNames[i]; ++i ) {
 		snprintf(buf, 4095, "%s/%s/%s.wav", Dir, MUSIC_PATH, MusicNames[i]);
@@ -2063,10 +2062,7 @@ int ConvertMusic(void)
 		if (ret != 0) {
 			printf("Can't convert wav sound %s to ogg format. Is ffmpeg installed in PATH?\n", MusicNames[i]);
 			fflush(stdout);
-			count--;
 		}
-
-		++count;
 	}
 	if (CDType & CD_BNE) {
 		for ( i = 0; BNEMusicNames[i]; ++i ) {
@@ -2093,17 +2089,40 @@ int ConvertMusic(void)
 			if (ret != 0) {
 				printf("Can't convert wav sound %s to ogg format. Is ffmpeg installed in PATH?\n", BNEMusicNames[i]);
 				fflush(stdout);
-				count--;
 			}
-
-			++count;
 		}
 	}
+}
 
-	if (count == 0)
-		return 1;
-	else
-		return 0;
+/**
+**  Select the recorded format with the most available tracks. An empty
+**  conversion pass can mean MIDI-only data or already converted music.
+*/
+static const char *MusicExtension()
+{
+	const std::string dir = std::string(Dir) + "/" MUSIC_PATH "/";
+	int ogg = 0;
+	int wav = 0;
+	auto countTracks = [&](const char *const *names) {
+		for (; *names; ++names) {
+			const std::string path = dir + *names;
+			struct stat st;
+			if (stat((path + ".ogg").c_str(), &st) == 0 && st.st_size > 0) {
+				++ogg;
+			}
+			if (stat((path + ".wav").c_str(), &st) == 0 && st.st_size > 0) {
+				++wav;
+			}
+		}
+	};
+	countTracks(MusicNames);
+	if (CDType & CD_BNE) {
+		countTracks(BNEMusicNames);
+	}
+	if (ogg == 0 && wav == 0) {
+		return ".mid";
+	}
+	return ogg >= wav ? ".ogg" : ".wav";
 }
 
 //----------------------------------------------------------------------------
@@ -2768,7 +2787,7 @@ Usage: %s [-e|-n] [-v] [-r] [-V] [-h|--help] archive-directory [destination-dire
 \t-e\tThe archive is expansion compatible (default: autodetect)\n\
 \t-n\tThe archive is not expansion compatible (default: autodetect)\n\
 \t-v\tExtract and convert videos\n\
-\t-r\tRip sound tracks from CD-ROM (needs original CD, no image/emulation)\n\
+\t-r\tExtract recorded music from Battle.net Edition data or rip audio from the original CD\n\
 \t-V\tShow version\n\
 \t-h\tShow usage (this text)\n\
 archive-directory\tDirectory which includes the archives maindat.war or the battle.net tomes...\n\
@@ -3537,10 +3556,10 @@ int main(int argc, char** argv)
 	if (rip && !(CDType & CD_BNE)) {
 		sprintf(buf, "%s/%s/", Dir, MUSIC_PATH);
 		CheckPath(buf);
-		rip = (RipMusic(expansion_cd, ArchiveDir, buf) == 0);
+		RipMusic(expansion_cd, ArchiveDir, buf);
 	}
 
-	if (ConvertMusic()) rip = -1; // could not convert songs, use wav
+	ConvertMusic();
 
 	if (ArchiveBuffer) {
 		CloseArchive();
@@ -3565,13 +3584,7 @@ int main(int argc, char** argv)
 	} else {
 		fprintf(f, "wargus.expansion = false\n");
 	}
-	if (rip < 0) {
-		fprintf(f, "wargus.music_extension = \".wav\"\n");
-	} else if (rip) {
-		fprintf(f, "wargus.music_extension = \".ogg\"\n");
-	} else {
-		fprintf(f, "wargus.music_extension = \".mid\"\n");
-	}
+	fprintf(f, "wargus.music_extension = \"%s\"\n", MusicExtension());
 	if (CDType & CD_BNE) {
 		fprintf(f, "wargus.bne = true\n");
 	} else {
