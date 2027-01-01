@@ -1141,6 +1141,10 @@ function RunSinglePlayerGameModeMenu()
 
 end
 
+function GetAIDifficultyNames()
+  return {_("Easy"), _("Normal"), _("Hard"), _("Nightmare"), _("Hell")}
+end
+
 function RunSinglePlayerGameMenu()
   local menu = WarMenu()
   local offx = (Video.Width - 640) / 2
@@ -1165,7 +1169,7 @@ function RunSinglePlayerGameMenu()
   local reveal_list = {_("Hidden"),_("Known"),_("Revealed")}
   local game_types = {_("Use map settings"), _("Melee"), _("Free for all"), _("Top vs bottom"), _("Left vs right"), _("Man vs Machine")}
   local numunit_types = {_("Map Default"), _("One Peasant Only")}
-  local difficulty_types = {_("Easy"), _("Normal"), _("Hard"),_("Nightmare"),_("Hell")}
+  local difficulty_types = GetAIDifficultyNames()
   local resource_types = {_("Map Default"), _("Low"), _("Medium"), _("High"),_("Quick Start")}
   local nms = {nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil}
   local pcolor = {nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil}

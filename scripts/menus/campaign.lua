@@ -311,7 +311,7 @@ function RunCampaignSubmenu(campaign)
   local menu = WarMenu()
   local offx = (Video.Width - 640) / 2
   local offy = (Video.Height - 480) / 2
-  local difficulty_types = {_("Easy"), _("Normal"), _("Hard"),_("Nightmare"),_("Hell")}
+  local difficulty_types = GetAIDifficultyNames()
   
   menu:addLabel(_("~<Mission list~>"), offx + 640/2 + 12, offy + 45)
 
