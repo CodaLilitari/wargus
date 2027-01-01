@@ -849,11 +849,11 @@ function RunMultiPlayerGameMenu(s)
   local offy = ((Video.Height - 480) / 2) - 70
 
   local function FixMusic()
-    wargus.playlist = { "music/Orc Briefing" .. wargus.music_extension }
+    wargus.playlist = { wargus.MusicFile("Orc Briefing") }
     SetDefaultRaceView()
 
     if not (IsMusicPlaying()) then
-      PlayMusic("music/Orc Briefing" .. wargus.music_extension)
+      PlayMusic(wargus.MusicFile("Orc Briefing"))
     end
   end
   InitGameSettings()

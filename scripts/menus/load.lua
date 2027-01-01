@@ -1,13 +1,37 @@
+-- A save restores Lua tables in place, including the old profile's scores
+-- and settings. Keep those writes separate from the current player's table.
+local function StartSavedGameWithCurrentProfile(path)
+  local profile = wc2.preferences
+  local start = GameStarting
+  local function restoreProfile()
+    wc2.preferences = profile
+    GameStarting = start
+  end
+  local function onStart()
+    -- The normal startup callback reads ShowTips before play begins.
+    restoreProfile()
+    start()
+  end
+
+  wc2.preferences = {}
+  GameStarting = onStart
+  StartSavedGame(path)
+  if GameStarting == onStart then
+    -- Loading can finish without entering the game loop.
+    restoreProfile()
+  end
+end
+
 function LoadGame(s)
   LoadGameFile = nil
   currentCampaign = nil
   local loop = true
   local origBriefing = Briefing
-  Briefing = function() end
+  Briefing = BriefingLoadGame
 
   while (loop) do
     InitGameVariables()
-    StartSavedGame(s)
+    StartSavedGameWithCurrentProfile(s)
     Briefing = origBriefing
     if (GameResult ~= GameRestart) then
       loop = false
@@ -19,6 +43,8 @@ function LoadGame(s)
     end
   end
 
+  -- Keep the loaded mission's setting across the reset and the results screen.
+  local difficulty = GameSettings.Difficulty
   RunResultsMenu()
 
   InitGameSettings()
@@ -29,7 +55,10 @@ function LoadGame(s)
   end
 
   if currentCampaign ~= nil then
-	GameSettings.Difficulty = wc2.preferences.LastDifficulty
+    if difficulty < 1 or difficulty > 5 then
+      difficulty = wc2.preferences.LastDifficulty
+    end
+    GameSettings.Difficulty = difficulty
     if GameResult == GameVictory then
       position = position + 1
     elseif (GameResult == GameDefeat) then
@@ -41,20 +70,23 @@ function LoadGame(s)
       RunCampaignSubmenu(currentCampaign, currentRace, currentExp) -- quit to menu
       return
     end
-    RunCampaign(currentCampaign)
+    RunCampaign(currentCampaign, difficulty)
   end
 end
 
 function AddLoadGameItems(menu)
   menu:addLabel(_("Load Game"), 384 / 2, 11)
-  local browser = menu:addBrowser("~save", "^.*%.sav%.?g?z?$",
-                                  (384 - 300 - 18) / 2, 11 + (36 * 1.5), 318, 126)
+  local browser = menu:addSaveBrowser((384 - 300 - 18) / 2, 11 + (36 * 1.5), 318, 126)
 
   local loadFunc = function()
      if (browser:getSelected() < 0) then
         return
      end
-     LoadGameFile = "~save/" .. browser:getSelectedItem()
+     local file = browser:getSelectedItem()
+     if not file or string.sub(file, -1) == "/" then
+        return
+     end
+     LoadGameFile = browser.path .. file
      if (menu.ingame) then
         StopGame(GameNoResult)
         menu:stopAll()

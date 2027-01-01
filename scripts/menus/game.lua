@@ -48,6 +48,14 @@ function RunGameMenu()
     function() RunObjectivesMenu() end)
   menu:addFullButton(_("~!End Scenario"), "e", 16, 40 + 36*4,
     function() RunEndScenarioMenu() end)
+  if currentCampaign then
+    local level = GetAIDifficultyNames()[GameSettings.Difficulty]
+    if level then
+      local caption = _("~<AI Difficulty:~>") .. " " .. level
+      local font = CFont:Get("game"):Width(caption) <= 224 and Fonts["game"] or Fonts["small"]
+      menu:addLabel(caption, 128, 224, font)
+    end
+  end
   menu:addFullButton(_("Return to Game (~<Esc~>)"), "escape", 16, 288 - 40,
     function() menu:stop() end)
 

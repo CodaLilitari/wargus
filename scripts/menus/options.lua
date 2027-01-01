@@ -28,6 +28,11 @@
 --
 
 function AddSoundOptions(menu, offx, offy, centerx, bottom)
+   -- Sliders and switches preview their changes immediately.
+   local effectsEnabled, effectsVolume = IsEffectsEnabled(), GetEffectsVolume()
+   local musicEnabled, musicVolume = IsMusicEnabled(), GetMusicVolume()
+   local musicPlaying = IsMusicPlaying()
+   local stereo = Preference.StereoSound
    local b
 
    b = menu:addLabel(_("Sound Options"), 128, 11, Fonts["game"])
@@ -96,22 +101,25 @@ function AddSoundOptions(menu, offx, offy, centerx, bottom)
       soundsliderleftbutton:setEnabled(false)
    end
 
+   -- Leave room for a second checkbox only when the engine supports it.
+   local hasQuietOption = Preference.QuietOffscreenSounds ~= nil
+   local shift = hasQuietOption and 17 or 0
    b = Label(_("Music Volume"))
    b:setFont(CFont:Get("game"))
    b:adjustSize();
-   menu:add(b, offx + 16, offy + 36 * 2.75)
+   menu:add(b, offx + 16, offy + 36 * 2.75 - shift)
 
    local musicslider = {}
    local musicsliderleftbutton = {}
    local musicsliderrightbutton = {}
    -- slider button to decrease slider value
-   musicsliderleftbutton = menu:addImageLeftSliderButton("", nil, 21, offy + 36 * 3.25, function() musicslider:setValue(musicslider:getValue() - 25.5); SetMusicVolume(musicslider:getValue()) end)
+   musicsliderleftbutton = menu:addImageLeftSliderButton("", nil, 21, offy + 36 * 3.25 - shift, function() musicslider:setValue(musicslider:getValue() - 25.5); SetMusicVolume(musicslider:getValue()) end)
 
    -- slider button to decrease slider value
-   musicsliderrightbutton = menu:addImageRightSliderButton("", nil, 213, offy + 36 * 3.25, function() musicslider:setValue(musicslider:getValue() + 25.5); SetMusicVolume(musicslider:getValue()) end)
+   musicsliderrightbutton = menu:addImageRightSliderButton("", nil, 213, offy + 36 * 3.25 - shift, function() musicslider:setValue(musicslider:getValue() + 25.5); SetMusicVolume(musicslider:getValue()) end)
 
    -- slider itself
-   musicslider = menu:addImageSlider(0, 255, 172, 18, offx + 41, offy + 36 * 3.25, g_marker, g_slider, function() SetMusicVolume(musicslider:getValue()) end)
+   musicslider = menu:addImageSlider(0, 255, 172, 18, offx + 41, offy + 36 * 3.25 - shift, g_marker, g_slider, function() SetMusicVolume(musicslider:getValue()) end)
 
    -- set the value so the game saves it
    musicslider:setValue(GetMusicVolume())
@@ -119,19 +127,26 @@ function AddSoundOptions(menu, offx, offy, centerx, bottom)
    b = Label("min")
    b:setFont(CFont:Get("small"))
    b:adjustSize();
-   menu:addCentered(b, offx + 32, 137)
+   menu:addCentered(b, offx + 32, 137 - shift)
 
    b = Label("max")
    b:setFont(CFont:Get("small"))
    b:adjustSize();
-   menu:addCentered(b, offx + 224, 137)
+   menu:addCentered(b, offx + 224, 137 - shift)
 
-   local stereoSound = menu:addImageCheckBox(_("Stereo Sound"), offx + 16, offy + 36 * 4.25, offi, offi2, oni, oni2, function() end)
+   local stereoSound = menu:addImageCheckBox(_("Stereo Sound"), offx + 16, offy + 36 * 4.25 - shift, offi, offi2, oni, oni2, function() end)
    stereoSound:setMarked(Preference.StereoSound)
    stereoSound:setActionCallback(
       function()
 	 Preference.StereoSound = stereoSound:isMarked()
    end)
+
+   local quiet
+   if hasQuietOption then
+      quiet = menu:addImageCheckBox(_("Quieter offscreen effects"), offx + 16, offy + 155,
+                                    offi, offi2, oni, oni2)
+      quiet:setMarked(Preference.QuietOffscreenSounds)
+   end
 
    menu:addLabel(_("Music:"), 112, 176, Fonts["game"], false)
    menu:addLabel(_("On"), 160, 202, Fonts["game"], false)
@@ -172,13 +187,24 @@ function AddSoundOptions(menu, offx, offy, centerx, bottom)
 			     wc2.preferences.MusicVolume = GetMusicVolume()
 			     wc2.preferences.MusicEnabled = IsMusicEnabled()
 			     wc2.preferences.StereoSound = Preference.StereoSound
+			     if quiet then
+			        Preference.QuietOffscreenSounds = quiet:isMarked()
+			        wc2.preferences.QuietOffscreenSounds = quiet:isMarked()
+			     end
 			     SavePreferences()
 			     menu:stop()
    end)
 
-   b = menu:addHalfButton(_("Cancel (~<Esc~>)"), "escape", 16, 288 - 40,
-			  function()
-			     menu:stop()
+   b = menu:addHalfButton(_("Cancel (~<Esc~>)"), "escape", 16, 288 - 40, function()
+      SetEffectsEnabled(effectsEnabled)
+      SetEffectsVolume(effectsVolume)
+      SetMusicVolume(musicVolume)
+      Preference.StereoSound = stereo
+      if IsMusicEnabled() ~= musicEnabled then
+         SetMusicEnabled(musicEnabled)
+         if musicEnabled and musicPlaying then MusicStopped() end
+      end
+      menu:stop()
    end)
 end
 
@@ -408,6 +434,13 @@ function RunPreferencesMenu()
          SavePreferences()
    end)
 
+   local fastEdgeScroll
+   if SetFastEdgeScroll and GetFastEdgeScroll then
+      fastEdgeScroll = menu:addImageCheckBox(_("Fast edges with Ctrl"), 225, 28 + 19 * 10 + 10,
+                                             offi, offi2, oni, oni2, function() end)
+      fastEdgeScroll:setMarked(GetFastEdgeScroll())
+   end
+
    menu:addLabel(_("~!* - requires restart"), 10, 10 + 18 * 16, Fonts["game"], false)
 
    menu:addHalfButton("~!OK", "o", 230, 352 - 40,
@@ -425,6 +458,10 @@ function RunPreferencesMenu()
 			 wc2.preferences.SimplifiedAutoTargeting = Preference.SimplifiedAutoTargeting
           wc2.preferences.FogOfWarType = fogOfWarTypes[fogOfWarType:getSelected() + 1]
           wc2.preferences.FogOfWarBilinear = fowBilinear:isMarked()
+          if fastEdgeScroll then
+             wc2.preferences.EnableFastEdgeScrolling = fastEdgeScroll:isMarked()
+             SetFastEdgeScroll(wc2.preferences.EnableFastEdgeScrolling)
+          end
           
 			 if (not IsNetworkGame()) then
 			    wc2.preferences.FogOfWar = fogOfWar:isMarked()
@@ -598,50 +635,32 @@ function RunSpeedsMenu()
    l:adjustSize()
    menu:add(l, 234 - l:getWidth(), 80)
 
-   menu:addLabel(_("Mouse Scroll Speed"), 12, 112, Fonts["game"], false)
+   local function addScrollSpeed(label, y, getSpeed, setSpeed)
+      menu:addLabel(label, 12, y, Fonts["game"], false)
 
-   local mousescrollspeed = {}
-   -- slider button to decrease slider value
-   mousescrollspeed = menu:addImageLeftSliderButton("", nil, 21, 128, function() mousescrollspeed:setValue(mousescrollspeed:getValue() - .5); SetMouseScrollSpeed(mousescrollspeed:getValue()) end)
+      local slider
+      local function apply()
+         setSpeed(slider:getValue())
+      end
+      -- The engine stores scroll speeds as integers. Each click moves one step.
+      local function step(delta)
+         slider:setValue(slider:getValue() + delta)
+         apply()
+      end
+      menu:addImageLeftSliderButton("", nil, 21, y + 16, function() step(-1) end)
+      menu:addImageRightSliderButton("", nil, 213, y + 16, function() step(1) end)
+      slider = menu:addImageSlider(1, 10, 172, 18, 41, y + 16, g_marker, g_slider, apply)
+      slider:setValue(getSpeed())
 
-   -- slider button to decrease slider value
-   mousescrollspeed = menu:addImageRightSliderButton("", nil, 213, 128, function() mousescrollspeed:setValue(mousescrollspeed:getValue() + .5); SetMouseScrollSpeed(mousescrollspeed:getValue()) end)
+      menu:addLabel(_("slow "), 22, y + 36, Fonts["small"], false)
+      local fast = Label(_("fast"))
+      fast:setFont(Fonts["small"])
+      fast:adjustSize()
+      menu:add(fast, 234 - fast:getWidth(), y + 36)
+   end
 
-   -- slider itself
-   mousescrollspeed = menu:addImageSlider(1, 10, 172, 18, 41, 128, g_marker, g_slider, function() SetMouseScrollSpeed(mousescrollspeed:getValue()) end)
-
-   -- set the value so the game saves it
-   mousescrollspeed:setValue(GetMouseScrollSpeed())
-
-   menu:addLabel(_("slow "), 22, 148, Fonts["small"], false)
-   local l = Label(_("fast"))
-   l:setFont(Fonts["small"])
-   l:adjustSize()
-   menu:add(l, 228 - l:getWidth() + 6, 148)
-
-   menu:addLabel(_("Key Scroll Speed"), 12, 180, Fonts["game"], false)
-
-   local keyscrollspeed = {}
-   -- slider button to decrease slider value
-   keyscrollspeed = menu:addImageLeftSliderButton("", nil, 21, 196, function() keyscrollspeed:setValue(keyscrollspeed:getValue() - .5); SetMouseScrollSpeed(keyscrollspeed:getValue()) end)
-
-   -- slider button to decrease slider value
-   keyscrollspeed = menu:addImageRightSliderButton("", nil, 213, 196, function() keyscrollspeed:setValue(keyscrollspeed:getValue() + .5); SetMouseScrollSpeed(keyscrollspeed:getValue()) end)
-
-   -- slider itself
-   keyscrollspeed = menu:addImageSlider(1, 10, 172, 18, 41, 196, g_marker, g_slider,
-					function()
-					   SetKeyScrollSpeed(keyscrollspeed:getValue())
-   end)
-
-   -- set the value so the game saves it
-   keyscrollspeed:setValue(GetKeyScrollSpeed())
-
-   menu:addLabel(_("slow "), 22, 216, Fonts["small"], false)
-   local l = Label(_("fast"))
-   l:setFont(Fonts["small"])
-   l:adjustSize()
-   menu:add(l, 228 - l:getWidth() + 6, 216)
+   addScrollSpeed(_("Mouse Scroll Speed"), 112, GetMouseScrollSpeed, SetMouseScrollSpeed)
+   addScrollSpeed(_("Key Scroll Speed"), 180, GetKeyScrollSpeed, SetKeyScrollSpeed)
 
    menu:addHalfButton("~!OK", "o", 16 + 12 + 106, 288 - 40,
 		      function()
@@ -1171,11 +1190,11 @@ function RunGameOptionsMenu()
 end
 
 function RunOptionsSubMenu()
-   wargus.playlist = { "music/Orc Briefing" .. wargus.music_extension }
+   wargus.playlist = { wargus.MusicFile("Orc Briefing") }
    SetDefaultRaceView()
  
    if not (IsMusicPlaying()) then
-     PlayMusic("music/Orc Briefing" .. wargus.music_extension)
+     PlayMusic(wargus.MusicFile("Orc Briefing"))
    end
  
    local menu = WarMenu()

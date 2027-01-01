@@ -403,7 +403,7 @@ function DefinePlayerTypes(p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p1
 				plrsnmb[i+1]="rescue-passive"
 			elseif GameSettings.Presets[i].Type == PlayerRescueActive then
 				plrsnmb[i+1]="rescue-active"
-			elseif GameSettings.Presets[i].Type == PlayerNeutral then
+			elseif GameSettings.Presets[i].Type == PlayerNeutral or GameSettings.Presets[i].Type == PlayerNobody then
 				plrsnmb[i+1]="nobody"
 			elseif GameSettings.Presets[i].Type == -1 then
 				plrsnmb[i+1]=nil

@@ -130,7 +130,35 @@ DefineBoolFlags("Center", "WoodImprove", "OilImprove")
 -------------------------------------------------------------------------------
 --	Music play list -	Insert your titles here
 -------------------------------------------------------------------------------
-wargus.playlist = { "music/Orc Briefing" .. wargus.music_extension }
+-- Keep the configured format when it exists. Older imports can name a
+-- missing WAV file, and conversion can leave a mix of Ogg and WAV tracks.
+function wargus.MusicFile(title)
+  local name = "music/" .. title
+  local preferred = name .. wargus.music_extension
+  if CanAccessFile(preferred) then
+    return preferred
+  end
+  for _, ext in ipairs({".ogg", ".wav", ".mid"}) do
+    if ext ~= wargus.music_extension and CanAccessFile(name .. ext) then
+      return name .. ext
+    end
+  end
+  return preferred
+end
+
+function wargus.BattlePlaylist(faction)
+  local playlist = {}
+  local count = wargus.bne and 6 or 5
+  for i = 1, count do
+    local file = wargus.MusicFile(faction .. " Battle " .. i)
+    if CanAccessFile(file) then
+      table.insert(playlist, file)
+    end
+  end
+  return playlist
+end
+
+wargus.playlist = { wargus.MusicFile("Orc Briefing") }
 
 --  Set the game name. It's used so we can mantain different savegames
 --  and setting. Might also be used for multiplayer.
@@ -398,6 +426,7 @@ local defaultPreferences = {
 	EffectsVolume = 128,
 	EnableKeyboardScrolling = true, --  Enable/disable keyboard scrolling.
 	EnableMouseScrolling = true,    --  Enable/disable mouse scrolling.
+	EnableFastEdgeScrolling = true, --  Holding Control accelerates screen-edge scrolling.
 	EnhancedEffects = true,
 	FogOfWar = true,
 	GameSpeed = 30,
@@ -412,7 +441,7 @@ local defaultPreferences = {
 	MineNotifications = true,
 	MinimapWithTerrain = true,      --  Choose your default for minimap with/without terrain.
 	MouseScrollSpeed = 1,
-	MouseScrollSpeedControl = 15,   --  Same as above if Control is pressed
+	MouseScrollSpeedControl = 15,   --  Pixels per mouse pixel while dragging with Ctrl and the middle button.
 	MouseScrollSpeedDefault = 4,    --  While middle-mouse is pressed: Pixels to move per scrolled mouse pixel, negative = reversed
 	MusicEnabled = true,
 	MusicVolume = 128,
@@ -427,6 +456,7 @@ local defaultPreferences = {
 	ShowOrders = true,
 	ShowTips = true,
 	StereoSound = true,
+	QuietOffscreenSounds = false,
 	StratagusTranslation = (wargus and wargus.russian_data) and "scripts/translate/stratagus-ru.po" or "",
 	TipNumber = 0,
 	UseFancyBuildings = false,      --  Enable/disable fancy building (random mirroring buildings)
@@ -484,7 +514,7 @@ SetTitleScreens(
   {Image = "videos/logo.ogv"},
   {Image = "videos/gameintro.ogv"},
   {Image = "ui/title.png", StretchMode = (wc2 and wc2.preferences and wc2.preferences.KeepRatio and "keep-ratio") or "stretch",
-  Music = "music/Orc Briefing" .. wargus.music_extension, Timeout = 20}
+  Music = wargus.MusicFile("Orc Briefing"), Timeout = 20}
 )
 
 InitFuncs:add(function()
@@ -518,6 +548,9 @@ SetLeaveStops(wc2.preferences.LeaveStopScrolling)
 SetLocalPlayerName(wc2.preferences.PlayerName)
 SetMinimapTerrain(wc2.preferences.MinimapWithTerrain)
 SetMouseScroll(wc2.preferences.EnableMouseScrolling)
+if SetFastEdgeScroll then
+	SetFastEdgeScroll(wc2.preferences.EnableFastEdgeScrolling)
+end
 SetKeyScrollSpeed(wc2.preferences.KeyScrollSpeed)
 SetMouseScrollSpeed(wc2.preferences.MouseScrollSpeed)
 SetMouseScrollSpeedControl(wc2.preferences.MouseScrollSpeedControl)
@@ -551,6 +584,9 @@ end
 SetNewViewportMode(wc2.preferences.ViewportMode)
 Preference.DeselectInMine = wc2.preferences.DeselectInMine
 Preference.StereoSound = wc2.preferences.StereoSound
+if Preference.QuietOffscreenSounds ~= nil then
+  Preference.QuietOffscreenSounds = wc2.preferences.QuietOffscreenSounds == true
+end
 Preference.SimplifiedAutoTargeting = wc2.preferences.SimplifiedAutoTargeting
 Preference.HardwareCursor = wc2.preferences.HardwareCursor
 

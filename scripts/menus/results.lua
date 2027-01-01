@@ -65,19 +65,19 @@ function RunResultsMenu()
     result = _("Victory!")
     if (human) then
       background = hvictory
-      PlayMusic("music/Human Victory" .. wargus.music_extension)
+      PlayMusic(wargus.MusicFile("Human Victory"))
     else
       background = ovictory
-      PlayMusic("music/Orc Victory" .. wargus.music_extension)
+      PlayMusic(wargus.MusicFile("Orc Victory"))
     end
   elseif (GameResult == GameDefeat) then
     result = _("Defeat!")
     if (human) then
       background = hdefeat
-      PlayMusic("music/Human Defeat" .. wargus.music_extension)
+      PlayMusic(wargus.MusicFile("Human Defeat"))
     else
       background = odefeat
-      PlayMusic("music/Orc Defeat" .. wargus.music_extension)
+      PlayMusic(wargus.MusicFile("Orc Defeat"))
     end
   elseif (GameResult == GameDraw) then
     result = _("Draw!")
@@ -177,7 +177,9 @@ function RunResultsMenu()
       SetDefaultPlayerNames()
     end
   for i = 0,7 do
-    if (GetPlayerData(i, "TotalUnits") > 0 and Players[i].Type ~= PlayerRescuePassive and Players[i].Type ~= PlayerRescueActive) then
+    -- Some maps start with only a town hall. Buildings are counted separately.
+    if (GetPlayerData(i, "TotalUnits") > 0 or GetPlayerData(i, "TotalBuildings") > 0)
+        and Players[i].Type ~= PlayerRescuePassive and Players[i].Type ~= PlayerRescueActive then
 		playerCount = playerCount + 1
 		local name = GetPlayerData(i, "Name")
 		if (ThisPlayer.Index == i) then
@@ -299,7 +301,8 @@ function RunResultsMenu()
 			maxStagePlayer[i] = j
 		end
 	end
-	statSpeed[i] = math.max(defaultStatSpeeds[i], playerStatData[i][(maxStagePlayer[i])] / decrCoeff)
+	local peak = playerCount > 0 and playerStatData[i][maxStagePlayer[i]] or 0
+	statSpeed[i] = math.max(defaultStatSpeeds[i], peak / decrCoeff)
   end
   
   local regenWidget = StatBoxWidget(1, 1)

@@ -37,10 +37,10 @@ function Briefing(title, objs, bg, text, voices)
   wargus.playlist = {}
   if (CurrentCampaignRace == "human") then
     Load("scripts/human/ui.lua")
-    PlayMusic("music/Human Briefing" .. wargus.music_extension)
+    PlayMusic(wargus.MusicFile("Human Briefing"))
   elseif (CurrentCampaignRace == "orc") then
     Load("scripts/orc/ui.lua")
-    PlayMusic("music/Orc Briefing" .. wargus.music_extension) -- orc briefing music is same as main menu
+    PlayMusic(wargus.MusicFile("Orc Briefing")) -- orc briefing music is same as main menu
   else
     StopMusic()
   end
@@ -109,6 +109,11 @@ function Briefing(title, objs, bg, text, voices)
   menu:run()
 
   SetGameSpeed(speed)
+end
+
+function BriefingLoadGame(title, objs, bg, text, voices)
+  -- Remember objectives for "Scenario Objectives" menu
+  Objectives = objs
 end
 
 function GetCampaignState(campaign)
@@ -301,17 +306,17 @@ function RunCampaignSubmenu(campaign)
 	SavePreferences()
   end
  
-  wargus.playlist = { "music/Orc Briefing" .. wargus.music_extension }
+  wargus.playlist = { wargus.MusicFile("Orc Briefing") }
   SetDefaultRaceView()
 
   if not (IsMusicPlaying()) then
-    PlayMusic("music/Orc Briefing" .. wargus.music_extension)
+    PlayMusic(wargus.MusicFile("Orc Briefing"))
   end
 
   local menu = WarMenu()
   local offx = (Video.Width - 640) / 2
   local offy = (Video.Height - 480) / 2
-  local difficulty_types = {_("Easy"), _("Normal"), _("Hard"),_("Nightmare"),_("Hell")}
+  local difficulty_types = GetAIDifficultyNames()
   
   menu:addLabel(_("~<Mission list~>"), offx + 640/2 + 12, offy + 45)
 
@@ -343,7 +348,7 @@ function RunCampaignSubmenu(campaign)
 
 end
 
-function RunCampaign(campaign)
+function RunCampaign(campaign, difficulty)
   Load(campaign)
 
   if (CurrentCampaignRace == "human") then
@@ -359,7 +364,7 @@ function RunCampaign(campaign)
   currentCampaign = campaign
 
   while (position <= table.getn(campaign_steps)) do
-	GameSettings.Difficulty = wc2.preferences.LastDifficulty
+    GameSettings.Difficulty = difficulty or wc2.preferences.LastDifficulty
     campaign_steps[position]()
     if (GameResult == GameVictory) then
       position = position + 1

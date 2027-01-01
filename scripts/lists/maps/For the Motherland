@@ -2208,48 +2208,46 @@ function CleanCustomGame_Lua()
 
 	GameDefinitionSetup("initialise")
 
-	for i=0,15 do
-		timers[i] = nil
-		SetMapTeams(i, nil, nil)
-		ftm_choice[i] = nil
-		ftm_gold[i] = nil
-		ftm_wood[i] = nil
-		ftm_oil[i] = nil
-		aiftm_index[i] = nil
-		aiftm_terminate[i] = nil
-		aiftm_loop[i] = nil
-		aiftm_mana[i] = nil
-		ftm_faction[i] = nil
-		ftm_team[i] = nil
-		ftm_team_tempx[i] = nil
-		ftm_team_tempy[i] = nil
-		ftm_team_x1[i] = nil
-		ftm_team_y1[i] = nil
-		ftm_team_x2[i] = nil
-		ftm_team_y2[i] = nil
-		ftm_team_startx[i] = nil
-		ftm_team_starty[i] = nil
-		ftm_team_orderx[i] = nil
-		ftm_team_ordery[i] = nil
-		for j = 0, 15 do
-			aiftm_action[i][j] = nil
-			aiftm_unit[i][j] = nil
-			aiftm_quantity[i][j] = nil
-			aiftm_x_to[i][j] = nil
-			aiftm_y_to[i][j] = nil
-			aiftm_x_from[i][j] = nil
-			aiftm_y_from[i][j] = nil
-			aiftm_unit_option1[i][j] = nil
-			aiftm_unit_option2[i][j] = nil
-			aiftm_unit2[i][j] = nil
-			aiftm_unit2_option1[i][j] = nil
-			aiftm_unit2_option2[i][j] = nil
-			aiftm_unit3[i][j] = nil
-			aiftm_unit3_option1[i][j] = nil
-			aiftm_unit3_option2[i][j] = nil
-		end
-	end
-	
+	-- The 2012 maps and the Cancel button can reach here without running
+	-- AiRedRibbon_Setup_2014. Release the tables as a whole, including
+	-- ftm_choice, which marks that setup has run for the current map.
+	timers = nil
+	ftm_faction = nil
+	ftm_team = nil
+	ftm_gold = nil
+	ftm_wood = nil
+	ftm_oil = nil
+	ftm_team_startx = nil
+	ftm_team_starty = nil
+	ftm_team_tempx = nil
+	ftm_team_tempy = nil
+	ftm_team_orderx = nil
+	ftm_team_ordery = nil
+	ftm_team_x1 = nil
+	ftm_team_y1 = nil
+	ftm_team_x2 = nil
+	ftm_team_y2 = nil
+	ftm_choice = nil
+	aiftm_action = nil
+	aiftm_unit = nil
+	aiftm_quantity = nil
+	aiftm_x_to = nil
+	aiftm_y_to = nil
+	aiftm_x_from = nil
+	aiftm_y_from = nil
+	aiftm_unit_option1 = nil
+	aiftm_unit_option2 = nil
+	aiftm_unit2 = nil
+	aiftm_unit2_option1 = nil
+	aiftm_unit2_option2 = nil
+	aiftm_unit3 = nil
+	aiftm_unit3_option1 = nil
+	aiftm_unit3_option2 = nil
+	aiftm_loop = nil
+	aiftm_terminate = nil
+	aiftm_index = nil
+	aiftm_mana = nil
+
 	BlueLeader = nil
 	UnitFootmanNum = nil
 	UnitArcherNum = nil
@@ -2269,8 +2267,18 @@ function CleanCustomGame_Lua()
 	Blue1Step = nil
 	Blue1Mana = nil
 	BlueTemp = nil
+	-- The 2012 controllers can also run on a map with 2014 team tables.
+	-- Drop those mode flags and map-specific orders before the next game.
 	BlueTeam1 = nil
+	BlueTeam1_2014 = nil
+	BlueTeam1_Order = nil
+	BlueTeam1_xw = nil
+	BlueTeam1_yw = nil
 	BlueTeam2 = nil
+	BlueTeam2_2014 = nil
+	BlueTeam2_Order = nil
+	BlueTeam2_xw = nil
+	BlueTeam2_yw = nil
 	BlueTemp_x1 = nil
 	BlueTemp_y1 = nil
 	BlueTemp_x2 = nil
@@ -2326,7 +2334,15 @@ function CleanCustomGame_Lua()
 	Red1Step = nil
 	Red1Mana = nil
 	RedTeam1 = nil
+	RedTeam1_2014 = nil
+	RedTeam1_Order = nil
+	RedTeam1_xw = nil
+	RedTeam1_yw = nil
 	RedTeam2 = nil
+	RedTeam2_2014 = nil
+	RedTeam2_Order = nil
+	RedTeam2_xw = nil
+	RedTeam2_yw = nil
 	RedTeam1_x1 = nil
 	RedTeam1_y1 = nil
 	RedTeam1_x2 = nil
@@ -2499,133 +2515,55 @@ function NewRunSinglePlayerGameMenu()
       end
 	  NewRunSinglePlayerGameMenu()
     end)
+  local choices = {}
   menu:addFullButton(_("~!Start Game"), "s", offx + 640 - 224 - 16, offy + 360 + 36*1,
     function()
-
-	for player=0,15 do
-		if (GameDefinition["Map"][player]["Team"] == 1) then
-			if (GameDefinition["Map"][player]["Player"] == 1) then
-				if (t1p1char:getSelected() == 1) then GameDefinition["Player"][1][1]["Name"] = "Aya Kalang" elseif (t1p1char:getSelected() == 2) then GameDefinition["Player"][1][1]["Name"] = "Shane Wolfe" 	elseif (t1p1char:getSelected() == 3) then GameDefinition["Player"][1][1]["Name"] = "Sandria Fields" end
-				if (t1p1race:getSelected() == 1) then GameDefinition["Player"][1][1]["Race"] = "human" 		elseif (t1p1race:getSelected() == 2) then GameDefinition["Player"][1][1]["Race"] = "orc" 			end
-			elseif (GameDefinition["Map"][player]["Player"] == 2) then
-				if (t1p2char:getSelected() == 1) then GameDefinition["Player"][1][2]["Name"] = "Aya Kalang" elseif (t1p2char:getSelected() == 2) then GameDefinition["Player"][1][2]["Name"] = "Shane Wolfe" 	elseif (t1p1char:getSelected() == 3) then GameDefinition["Player"][1][2]["Name"] = "Sandria Fields" end
-				if (t1p2race:getSelected() == 1) then GameDefinition["Player"][1][2]["Race"] = "human" 		elseif (t1p2race:getSelected() == 2) then GameDefinition["Player"][1][2]["Race"] = "orc" 			end
-			elseif (GameDefinition["Map"][player]["Player"] == 3) then
-				if (t1p3char:getSelected() == 1) then GameDefinition["Player"][1][3]["Name"] = "Aya Kalang" elseif (t1p3char:getSelected() == 2) then GameDefinition["Player"][1][3]["Name"] = "Shane Wolfe" 	elseif (t1p3char:getSelected() == 3) then GameDefinition["Player"][1][3]["Name"] = "Sandria Fields" end
-				if (t1p3race:getSelected() == 1) then GameDefinition["Player"][1][3]["Race"] = "human" 		elseif (t1p3race:getSelected() == 2) then GameDefinition["Player"][1][3]["Race"] = "orc" 			end
-			elseif (GameDefinition["Map"][player]["Player"] == 4) then
-				if (t1p4char:getSelected() == 1) then GameDefinition["Player"][1][4]["Name"] = "Aya Kalang" elseif (t1p4char:getSelected() == 2) then GameDefinition["Player"][1][4]["Name"] = "Shane Wolfe" 	elseif (t1p4char:getSelected() == 3) then GameDefinition["Player"][1][4]["Name"] = "Sandria Fields" end
-				if (t1p4race:getSelected() == 1) then GameDefinition["Player"][1][4]["Race"] = "human" 		elseif (t1p4race:getSelected() == 2) then GameDefinition["Player"][1][4]["Race"] = "orc" 			end
-			end
-		elseif (GameDefinition["Map"][player]["Team"] == 2) then
-			if (GameDefinition["Map"][player]["Player"] == 1) then
-				if (t2p1char:getSelected() == 1) then GameDefinition["Player"][2][1]["Name"] = "Aya Kalang" elseif (t2p1char:getSelected() == 2) then GameDefinition["Player"][2][1]["Name"] = "Shane Wolfe" 	elseif (t2p1char:getSelected() == 3) then GameDefinition["Player"][2][1]["Name"] = "Sandria Fields" end
-				if (t2p1race:getSelected() == 1) then GameDefinition["Player"][2][1]["Race"] = "human" 		elseif (t2p1race:getSelected() == 2) then GameDefinition["Player"][2][1]["Race"] = "orc" 			end
-			elseif (GameDefinition["Map"][player]["Player"] == 2) then
-				if (t2p2char:getSelected() == 1) then GameDefinition["Player"][2][2]["Name"] = "Aya Kalang" elseif (t2p2char:getSelected() == 2) then GameDefinition["Player"][2][2]["Name"] = "Shane Wolfe" 	elseif (t2p1char:getSelected() == 3) then GameDefinition["Player"][2][2]["Name"] = "Sandria Fields" end
-				if (t2p2race:getSelected() == 1) then GameDefinition["Player"][2][2]["Race"] = "human" 		elseif (t2p2race:getSelected() == 2) then GameDefinition["Player"][2][2]["Race"] = "orc" 			end
-			elseif (GameDefinition["Map"][player]["Player"] == 3) then
-				if (t2p3char:getSelected() == 1) then GameDefinition["Player"][2][3]["Name"] = "Aya Kalang" elseif (t1p3char:getSelected() == 2) then GameDefinition["Player"][1][3]["Name"] = "Shane Wolfe" 	elseif (t1p3char:getSelected() == 3) then GameDefinition["Player"][1][3]["Name"] = "Sandria Fields" end
-				if (t2p3race:getSelected() == 1) then GameDefinition["Player"][2][3]["Race"] = "human" 		elseif (t1p3race:getSelected() == 2) then GameDefinition["Player"][1][3]["Race"] = "orc" 			end
-			elseif (GameDefinition["Map"][player]["Player"] == 4) then
-				if (t2p4char:getSelected() == 1) then GameDefinition["Player"][2][4]["Name"] = "Aya Kalang" elseif (t2p4char:getSelected() == 2) then GameDefinition["Player"][2][4]["Name"] = "Shane Wolfe" 	elseif (t2p4char:getSelected() == 3) then GameDefinition["Player"][2][4]["Name"] = "Sandria Fields" end
-				if (t2p4race:getSelected() == 1) then GameDefinition["Player"][2][4]["Race"] = "human" 		elseif (t2p4race:getSelected() == 2) then GameDefinition["Player"][2][4]["Race"] = "orc" 			end
-			end
-		end
-	end
+      local names = {"Aya Kalang", "Shane Wolfe", "Sandria Fields"}
+      local races = {"human", "orc"}
+      for _, choice in ipairs(choices) do
+        local player = GameDefinition.Player[choice.team][choice.position]
+        -- Index zero keeps the map's choice for this field.
+        player.Name = names[choice.character:getSelected()] or player.Name
+        player.Race = races[choice.race:getSelected()] or player.Race
+      end
       RunMap(mapname, nil, wc2.preferences.FogOfWar, 0)
       menu:stop()
     end)
-	--TODO: Cancel Game button doesn't work.
-  menu:addFullButton(_("~!Cancel Game"), "c", offx + 640 - 224 - 16, offy + 360 + 36*2, function() menu:stop(1); RunSinglePlayerTypeMenu(); CleanCustomGame_Lua(); end)		
-				
+  menu:addFullButton(_("~!Cancel Game"), "c", offx + 640 - 224 - 16, offy + 360 + 36*2,
+    function()
+      menu:stop(1)
+      CleanCustomGame_Lua()
+      RunSinglePlayerTypeMenu()
+    end)
+
   local team1x = (Video.Width / 2) - 175
   local team1y = offy + 10 + 240
   local team2x = (Video.Width / 2) + 175
   local team2y = offy + 10 + 240
-  local team3x = offx
-  local team3y = offy + (10 + 240) - 20 + 400
-  local team4x = offx + 40 + 300
-  local team4y = offy + (10 + 240) - 20 + 400
-  
-  for player=0,15 do
-	if (GameDefinition["Map"][player]["Team"] ~= nil) then
-		if (GameDefinition["Map"][player]["Team"] == 1) then
-			if (GameDefinition["Map"][player]["Player"] == 1) then
-				menu:addLabel(_("~<Team 1~>"), team1x, team1y - 25, Fonts["game"], true)
-				t1p1char = menu:addDropDown({_("Map Default"), _("Aya Kalang"), _("Shane Wolfe"), _("Sandria Fields")}, team1x - 152, team1y + 25*0,
-					function(dd) end)
-				t1p1char:setSize(152, 20)
-
-				t1p1race = menu:addDropDown({_("Map Default"), _("Human"), _("Orc")}, team1x, team1y + 25*0,
-					function(dd) end)
-				t1p1race:setSize(152, 20)
-			elseif (GameDefinition["Map"][player]["Player"] == 2) then
-				t1p2char = menu:addDropDown({_("Map Default"), _("Aya Kalang"), _("Shane Wolfe"), _("Sandria Fields")}, team1x - 152, team1y + 25*1,
-					function(dd) end)
-				t1p2char:setSize(152, 20)
-				  
-				t1p2race = menu:addDropDown({_("Map Default"), _("Human"), _("Orc")}, team1x, team1y + 25*1,
-					function(dd) end)
-				t1p2race:setSize(152, 20)
-			elseif (GameDefinition["Map"][player]["Player"] == 3) then
-				menu:addLabel(_("~<Team 1~>"), team1x, team1y - 25, Fonts["game"], true)
-				t1p3char = menu:addDropDown({_("Map Default"), _("Aya Kalang"), _("Shane Wolfe"), _("Sandria Fields")}, team1x - 152, team1y + 25*2,
-					function(dd) end)
-				t1p3char:setSize(152, 20)
-
-				t1p3race = menu:addDropDown({_("Map Default"), _("Human"), _("Orc")}, team1x, team1y + 25*2,
-					function(dd) end)
-				t1p3race:setSize(152, 20)
-			elseif (GameDefinition["Map"][player]["Player"] == 4) then
-				t1p4char = menu:addDropDown({_("Map Default"), _("Aya Kalang"), _("Shane Wolfe"), _("Sandria Fields")}, team1x - 152, team1y + 25*3,
-					function(dd) end)
-				t1p4char:setSize(152, 20)
-				  
-				t1p4race = menu:addDropDown({_("Map Default"), _("Human"), _("Orc")}, team1x, team1y + 25*3,
-					function(dd) end)
-				t1p4race:setSize(152, 20)
-			end
-		elseif (GameDefinition["Map"][player]["Team"] == 2) then
-			if (GameDefinition["Map"][player]["Player"] == 1) then
-				menu:addLabel(_("~<Team 2~>"), team2x, team2y - 25, Fonts["game"], true)
-				t2p1char = menu:addDropDown({_("Map Default"), _("Aya Kalang"), _("Shane Wolfe"), _("Sandria Fields")}, team2x - 152, team2y + 25*0,
-					function(dd) end)
-				t2p1char:setSize(152, 20)
-
-				t2p1race = menu:addDropDown({_("Map Default"), _("Human"), _("Orc")}, team2x, team2y + 25*0,
-					function(dd) end)
-				t2p1race:setSize(152, 20)
-			elseif (GameDefinition["Map"][player]["Player"] == 2) then
-				t2p2char = menu:addDropDown({_("Map Default"), _("Aya Kalang"), _("Shane Wolfe"), _("Sandria Fields")}, team2x - 152, team2y + 25*1,
-					function(dd) end)
-				t2p2char:setSize(152, 20)
-				  
-				t2p2race = menu:addDropDown({_("Map Default"), _("Human"), _("Orc")}, team2x, team2y + 25*1,
-					function(dd) end)
-				t2p2race:setSize(152, 20)
-			elseif (GameDefinition["Map"][player]["Player"] == 3) then
-				menu:addLabel(_("~<Team 1~>"), team1x, team1y - 25, Fonts["game"], true)
-				t2p3char = menu:addDropDown({_("Map Default"), _("Aya Kalang"), _("Shane Wolfe"), _("Sandria Fields")}, team2x - 152, team2y + 25*2,
-					function(dd) end)
-				t2p3char:setSize(152, 20)
-
-				t2p3race = menu:addDropDown({_("Map Default"), _("Human"), _("Orc")}, team2x, team2y + 25*2,
-					function(dd) end)
-				t2p3race:setSize(152, 20)
-			elseif (GameDefinition["Map"][player]["Player"] == 4) then
-				t2p4char = menu:addDropDown({_("Map Default"), _("Aya Kalang"), _("Shane Wolfe"), _("Sandria Fields")}, team2x - 152, team2y + 25*3,
-					function(dd) end)
-				t2p4char:setSize(152, 20)
-				  
-				t2p4race = menu:addDropDown({_("Map Default"), _("Human"), _("Orc")}, team2x, team2y + 25*3,
-					function(dd) end)
-				t2p4race:setSize(152, 20)
-			end
-		end
-	end
+  local columns = {
+    {x = team1x, y = team1y, title = _("~<Team 1~>")},
+    {x = team2x, y = team2y, title = _("~<Team 2~>")}
+  }
+  for i = 0, 15 do
+    local slot = GameDefinition.Map[i]
+    local column = columns[slot.Team]
+    local position = slot.Player
+    if column and position and position >= 1 and position <= 4 then
+      if position == 1 then
+        menu:addLabel(column.title, column.x, column.y - 25, Fonts["game"], true)
+      end
+      local y = column.y + 25 * (position - 1)
+      local character = menu:addDropDown(
+        {_("Map Default"), _("Aya Kalang"), _("Shane Wolfe"), _("Sandria Fields")},
+        column.x - 152, y, function() end)
+      local race = menu:addDropDown({_("Map Default"), _("Human"), _("Orc")},
+        column.x, y, function() end)
+      character:setSize(152, 20)
+      race:setSize(152, 20)
+      table.insert(choices, {team = slot.Team, position = position, character = character, race = race})
+    end
   end
-  
+
   function MapChanged()
     mapl:setCaption(string.sub(mapname, 6))
     mapl:adjustSize()

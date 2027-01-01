@@ -592,8 +592,9 @@ DefineUnitType("unit-revealer", { Name = _("Dummy unit"),
   BasicDamage = 0, PiercingDamage = 0, Missile = "missile-none",
   Priority = 0,
   DecayRate = 1,
-  Type = "land",
-  Building = true, VisibleUnderFog = true,
+  -- Holy Vision must stay on the chosen tile, including water and occupied
+  -- ground. This temporary revealer should neither block nor count as a building.
+  Type = "land", NonSolid = true, Vanishes = true,
   Revealer = true,
   DetectCloak = true,
   Sounds = {} } )

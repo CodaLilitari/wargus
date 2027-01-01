@@ -522,7 +522,37 @@ end
     return bq
   end
 
-  function menu:addBrowser(path, filter, x, y, w, h, default, relative)
+  function menu:addSaveBrowser(x, y, w, h, saving)
+    local function stem(file)
+      return string.match(file, "^(.*)%.sav%.gz$")
+          or (not saving and string.match(file, "^(.*)%.sav$"))
+    end
+
+    local function labels(files)
+      local present, result = {}, {}
+      for _, file in ipairs(files) do
+        present[file] = true
+      end
+      for i, file in ipairs(files) do
+        local name = stem(file)
+        -- A plain save and a compressed one can share a name. A name
+        -- can also be another file's full filename. Keep these distinct.
+        if name and (name == "" or present[name]
+                     or (present[name .. ".sav"] and present[name .. ".sav.gz"])) then
+          name = file
+        end
+        result[i] = name or file
+      end
+      return result
+    end
+
+    return self:addBrowser("~save", stem, x, y, w, h, nil, nil, labels)
+  end
+
+  function menu:addBrowser(path, filter, x, y, w, h, default, relative, labels)
+    local matches = type(filter) == "function" and filter or function(file)
+      return string.find(file, filter)
+    end
     -- Create a list of all dirs and files in a directory
     local function listfiles(path)
       local dirlist = {}
@@ -538,7 +568,7 @@ end
 
       local fileslist = ListFilesInDirectory(path, relative)
       for i,f in ipairs(fileslist) do
-        if (string.find(f, filter)) then
+        if matches(f) then
           dirlist[u] = f
           u = u + 1
         end
@@ -561,7 +591,8 @@ end
       if (bq.path ~= bq.origpath) then
         table.insert(bq.itemslist, 1, "../")
       end
-      bq:setList(bq.itemslist)
+      -- Lookups and selections always use the original filenames.
+      bq:setList(labels and labels(bq.itemslist) or bq.itemslist)
     end
 
     -- Change to the default directory and select the default file
@@ -618,6 +649,7 @@ end
     -- Otherwise call the user's callback
     local function cb(s)
       local f = bq:getSelectedItem()
+      if not f then return end
       if (f == "../") then
         local i
         for i=string.len(bq.path)-1,1,-1 do
@@ -1086,11 +1118,11 @@ end
 
 function RunSinglePlayerTypeMenu()
 
-  wargus.playlist = { "music/Orc Briefing" .. wargus.music_extension }
+  wargus.playlist = { wargus.MusicFile("Orc Briefing") }
   SetDefaultRaceView()
 
   if not (IsMusicPlaying()) then
-    PlayMusic("music/Orc Briefing" .. wargus.music_extension)
+    PlayMusic(wargus.MusicFile("Orc Briefing"))
   end
 
   local menu = WarMenu()
@@ -1141,6 +1173,10 @@ function RunSinglePlayerGameModeMenu()
 
 end
 
+function GetAIDifficultyNames()
+  return {_("Easy"), _("Normal"), _("Hard"), _("Nightmare"), _("Hell")}
+end
+
 function RunSinglePlayerGameMenu()
   local menu = WarMenu()
   local offx = (Video.Width - 640) / 2
@@ -1165,7 +1201,7 @@ function RunSinglePlayerGameMenu()
   local reveal_list = {_("Hidden"),_("Known"),_("Revealed")}
   local game_types = {_("Use map settings"), _("Melee"), _("Free for all"), _("Top vs bottom"), _("Left vs right"), _("Man vs Machine")}
   local numunit_types = {_("Map Default"), _("One Peasant Only")}
-  local difficulty_types = {_("Easy"), _("Normal"), _("Hard"),_("Nightmare"),_("Hell")}
+  local difficulty_types = GetAIDifficultyNames()
   local resource_types = {_("Map Default"), _("Low"), _("Medium"), _("High"),_("Quick Start")}
   local nms = {nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil}
   local pcolor = {nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil}
@@ -1320,7 +1356,9 @@ function RunSinglePlayerGameMenu()
 				elseif ptype[i+1]:getSelected()==3 then
 					GameSettings.Presets[i].Type = PlayerRescueActive
 				elseif ptype[i+1]:getSelected()==4 then
-					GameSettings.Presets[i].Type = -1
+					-- None must override the map, even under Use map settings.
+					GameSettings.Presets[i].Type = PlayerNobody
+					GameSettings.Presets[i].Team = -1
 				end
 				if pcolor[i+1]==nil then
 					GameSettings.Presets[i].PlayerColor = i
@@ -1331,7 +1369,7 @@ function RunSinglePlayerGameMenu()
 					GameSettings.Presets[i].AIScript = AIStrategyTypes[paitype[i+1]:getSelected() + 1]
 				end
 			end
-			GameSettings.Difficulty   = difficulty:getSelected()
+			GameSettings.Difficulty   = difficulty:getSelected() + 1
 			GameSettings.GameType     = game_type:getSelected() - 1
 			GameSettings.Resources    = rescount:getSelected() - 1
 			GameSettings.RevealMap    = reveal_type:getSelected()
@@ -1347,26 +1385,16 @@ function RunSinglePlayerGameMenu()
   -- Player redrawing function
   function PlayersRedraw()
 	local offset=0
-	  for i=0,15 do
-		if nms[i+1]~=nil then
-			nms[i+1]:setVisible(false)
-		end
-		if ptype[i+1]~=nil then
-			ptype[i+1]:setVisible(false)
-		end
-		if pside[i+1]~=nil then
-			pside[i+1]:setVisible(false)
-		end
-		if pcolor[i+1]~=nil then
-			pcolor[i+1]:setVisible(false)
-		end
-		if teams[i+1]~=nil then
-			teams[i+1]:setVisible(false)
-		end
-		if paitype[i+1]~=nil then
-			paitype[i+1]:setVisible(false)
-		end
-	  end
+    -- The Start button reads these tables. Drop controls from the previous
+    -- map, including rows that have no replacement on a smaller map.
+    for _, controls in ipairs({nms, ptype, pside, pcolor, teams, paitype}) do
+      for i = 1, 16 do
+        if controls[i] then
+          controls[i]:setVisible(false)
+          controls[i] = nil
+        end
+      end
+    end
 	  for i=0,15 do
 	    if mapinfo.playertypes[i+1] ~= "nobody" and mapinfo.playertypes[i+1] ~= nil then
 		  nms[i+1] = menu:addLabel(nameslist[i+1], offx + 2 , offy + 80+offset+15,Fonts["game"], false)
@@ -1477,32 +1505,8 @@ function RunSinglePlayerGameMenu()
 		offset=offset+25
 		end
 	  end
-	  
-	  for i=0,15 do
-		if mapinfo.playertypes[i+1] == "nobody" or mapinfo.playertypes[i+1] == nil then
-			if nms[i+1] ~= nil then
-				nms[i+1]:setVisible(false) 
-			end
-			if pcolor[i+1] ~= nil then
-				pcolor[i+1]:setVisible(false) 
-			end
-			if ptype[i+1] ~= nil then
-				ptype[i+1]:setVisible(false) 
-				ptype[i+1]:setSelected(2)
-			end
-			if pside[i+1] ~= nil then
-				pside[i+1]:setVisible(false) 
-			end
-			if teams[i+1] ~= nil then
-				teams[i+1]:setVisible(false) 
-			end
-			if paitype[i+1] ~= nil then
-				paitype[i+1]:setVisible(false) 
-			end
-		end
-	  end
   end
-  
+
   menu:addFullButton(_("~!Cancel Game"), "c", offx + 640 - 224 - 16, offy + 360 + 36*2, function()  menu:stop(1); RunSinglePlayerTypeMenu() end)
 
   menu:addLabel(_("~<Terrain:~>"), offx + 450, offy + 74, Fonts["game"], false)
@@ -1598,11 +1602,11 @@ function RunSinglePlayerGameMenu()
 end
 
 function BuildProgramStartMenu()
-  wargus.playlist = { "music/Orc Briefing" .. wargus.music_extension }
+  wargus.playlist = { wargus.MusicFile("Orc Briefing") }
   SetDefaultRaceView()
 
   if not (IsMusicPlaying()) then
-    PlayMusic("music/Orc Briefing" .. wargus.music_extension)
+    PlayMusic(wargus.MusicFile("Orc Briefing"))
   end
 
   local menu = WarMenu()
@@ -1634,8 +1638,8 @@ function BuildProgramStartMenu()
     if (time > 2000) then
       time = 0
       RunDemo()
-      wargus.playlist = { "music/Orc Briefing" .. wargus.music_extension }
-      PlayMusic("music/Orc Briefing" .. wargus.music_extension)
+      wargus.playlist = { wargus.MusicFile("Orc Briefing") }
+      PlayMusic(wargus.MusicFile("Orc Briefing"))
     end
   end
   local listener = LuaActionListener(function(s) checkRunDemo() end)
@@ -1788,35 +1792,25 @@ function GameStarting()
     SetGamePaused(true)
     RunTipsMenu()
   end
-  if GameSettings.NetGameType == 1 then
-		if GameSettings.GameType==0 or GameSettings.GameType==1 then
-			for plrs=0,14 do
-				for plrs2=0,14 do
-					if plrs==plrs2 then
-					else
-						if GameSettings.Presets[plrs].Team == -1 then
-						elseif GameSettings.Presets[plrs].Team == 0 then
-							if GameSettings.Presets[plrs].Type == PlayerComputer and GameSettings.Presets[plrs2].Type == PlayerComputer then
-								SetDiplomacy(plrs, "allied" , plrs2)
-								SetSharedVision(plrs, true, plrs2)
-							else
-								SetDiplomacy(plrs, "enemy" , plrs2)
-								SetSharedVision(plrs, false, plrs2)
-							end
-						else
-							if GameSettings.Presets[plrs].Team == GameSettings.Presets[plrs2].Team then
-								SetDiplomacy(plrs, "allied" , plrs2)
-								SetSharedVision(plrs, true, plrs2)
-							else
-								SetDiplomacy(plrs, "enemy" , plrs2)
-								SetSharedVision(plrs, false, plrs2)
-							end
-						end
-					end
-				end
-			end
-		end
-	end
+  -- The team picker stores the dash as -1 and team 1 as 0. Only override
+  -- diplomacy between assigned slots at the start of a fresh match.
+  local mode = GameSettings.GameType
+  if GameSettings.NetGameType == 1 and GameCycle == 0
+      and (mode == SettingsGameTypeMelee or mode == SettingsGameTypeFreeForAll) then
+    for i = 0, PlayerMax - 2 do
+      local team = GameSettings.Presets[i].Team
+      if team >= 0 and Players[i].Type ~= PlayerNobody then
+        for j = 0, PlayerMax - 2 do
+          local other = GameSettings.Presets[j].Team
+          if i ~= j and other >= 0 and Players[j].Type ~= PlayerNobody then
+            local allied = team == other
+            SetDiplomacy(i, allied and "allied" or "enemy", j)
+            SetSharedVision(i, allied, j)
+          end
+        end
+      end
+    end
+  end
 end
 
 if (CustomStartup) then

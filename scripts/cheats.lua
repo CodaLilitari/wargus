@@ -155,7 +155,7 @@ function HandleCheats(str)
 
   elseif (str == "disco") then
     StopMusic()
-    PlayMusic("music/I'm a Medieval Man" .. wargus.music_extension)
+    PlayMusic(wargus.MusicFile("I'm a Medieval Man"))
     AddMessage("enabled cheat")
 
   elseif (IsDebugEnabled) then

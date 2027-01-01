@@ -40,34 +40,36 @@ function RunSaveMenu(isreturn)
 
   menu:addLabel(_("Save Game"), 384 / 2, 11)
 
-  local t = menu:addTextInputField("game.sav", (384 - 300 - 18) / 2, 11 + 36, 318)
+  local t = menu:addTextInputField("game", (384 - 300 - 18) / 2, 11 + 36, 318)
   t:requestFocus()
 
-  local browser = menu:addBrowser("~save", ".sav.gz$",
-    (384 - 300 - 18) / 2, 11 + 36 + 22, 318, 126)
+  local browser = menu:addSaveBrowser((384 - 300 - 18) / 2, 11 + 36 + 22, 318, 126, true)
+  local selectedName, selectedFile
   local function cb(s)
-    t:setText(browser:getSelectedItem())
+    selectedFile = browser:getSelectedItem()
+    selectedName = string.match(selectedFile, "^(.*)%.sav%.gz$")
+    if selectedName == "" then selectedName = selectedFile end
+    t:setText(selectedName)
   end
   browser:setActionCallback(cb)
 
   local function saveFuncIntern(name, confirm)
-     -- check for an empty string
-     if (string.len(name) == 0) then
+     if not name or name == "" or string.sub(name, -1) == "/" then
         return
      end
-     -- strip .gz
-     if (string.find(name, ".gz$") ~= nil) then
-        name = string.sub(name, 1, string.len(name) - 3)
-     end
-     -- append .sav
-     if (string.find(name, ".sav$") == nil) then
+     -- The engine adds .gz itself. Only strip it from a complete suffix.
+     name = string.gsub(name, "%.sav%.gz$", ".sav")
+     if not string.match(name, "%.sav$") then
         name = name .. ".sav"
      end
      -- replace invalid chars with underscore
      local t = {"\\", "/", ":", "*", "?", "\"", "<", ">", "|"}
      table.foreachi(t, function(k,v) name = string.gsub(name, v, "_") end)
 
-     if (confirm and browser:exists(name .. ".gz")) then
+     -- Prefix only the folder selected in the browser, after sanitizing the input.
+     local exists = browser:exists(name .. ".gz")
+     name = string.sub(browser.path, string.len(browser.origpath) + 1) .. name
+     if confirm and exists then
         RunConfirmErase(name, menu)
      else
         RunSaveGame(name, menu)
@@ -80,7 +82,9 @@ function RunSaveMenu(isreturn)
   end)
 
   local function saveFunc()
-    saveFuncIntern(t:getText(), true)
+    -- Reuse the original filename even if its stem itself ends in .sav.
+    local text = t:getText()
+    saveFuncIntern(text == selectedName and selectedFile or text, true)
   end
 
   t:setActionCallback(saveFunc)

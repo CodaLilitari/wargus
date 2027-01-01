@@ -100,7 +100,7 @@ static char* ArchiveDir;
 static int CDType;
 
 /**
-**  Russian localization archive (War2Patch.mpq) found next to the Warcraft II data.
+**  Standard BNE patches and Russian translations share the name War2Patch.mpq.
 */
 static bool HasWar2Patch = false;
 static char War2PatchPath[8192] = {'\0'};
@@ -109,6 +109,7 @@ static char War2PatchPath[8192] = {'\0'};
 **  Whether the strings currently converted by ConvertString use CP1251.
 */
 static bool TextUsesCp1251 = false;
+static bool HasRussianText = false;
 
 // Width of game font
 static int game_font_width;
@@ -596,22 +597,43 @@ static bool StartsWithNoCase(const char* str, const char* prefix)
 	return true;
 }
 
+// Look for a Cyrillic word in the text region of this patch table. Scan
+// the whole region before decoding its first (possibly short) string.
+// A single western accented letter is insufficient to select CP1251.
+static bool TableUsesCp1251(const char *filename, int textOffset)
+{
+	std::ifstream table(filename, std::ios::binary);
+	table.seekg(textOffset);
+	unsigned int letters = 0;
+	char byte;
+	while (table.get(byte)) {
+		const auto c = static_cast<unsigned char>(byte);
+		if (c >= 0xc0 || c == 0xa8 || c == 0xb8) {
+			if (++letters == 3) {
+				return true;
+			}
+		} else {
+			letters = 0;
+		}
+	}
+	return false;
+}
+
 /**
-**  Try to extract a file from War2Patch.mpq (Russian localization of the English
-**  Battle.net Edition).
+**  Try to extract a text table from the optional Battle.net Edition patch.
 */
 static bool ExtractFromWar2Patch(const char* arcfile, const char* extract)
 {
 	if (!HasWar2Patch || arcfile == nullptr) {
 		return false;
 	}
-	// War2Patch.mpq only overrides text tables (Rez\*.tbl); skip it for other files.
+	// Only read text overrides (Rez\*.tbl) from the patch.
 	size_t len = strlen(arcfile);
 	if (len < 4 || !StartsWithNoCase(arcfile + len - 4, ".tbl")) {
 		return false;
 	}
 	if (ExtractMPQFile(War2PatchPath, (char*)arcfile, (char*)extract, false) == 0) {
-		printf("Using Russian localization file %s from %s\n", arcfile, War2PatchPath);
+		printf("Using patched text table %s from %s\n", arcfile, War2PatchPath);
 		return true;
 	}
 	return false;
@@ -675,7 +697,7 @@ static bool CopyLocalizedAudio(const char* arcfile, const char* extract)
 	if (!out) {
 		return false;
 	}
-	printf("Using Russian voice file %s for %s\n", local, arcfile);
+	printf("Using local voice file %s for %s\n", local, arcfile);
 	return true;
 }
 #endif
@@ -2030,14 +2052,13 @@ int CopyMusic(void)
 **  Convert Ripped WAV music files to OGG
 */
 
-int ConvertMusic(void)
+static void ConvertMusic(void)
 {
 	struct stat st;
 	char buf[8192] = {'\0'};
 	char *cmd;
 	int cmdlen;
 	int ret, i;
-	int count = 0;
 
 	for ( i = 0; MusicNames[i]; ++i ) {
 		snprintf(buf, 4095, "%s/%s/%s.wav", Dir, MUSIC_PATH, MusicNames[i]);
@@ -2063,10 +2084,7 @@ int ConvertMusic(void)
 		if (ret != 0) {
 			printf("Can't convert wav sound %s to ogg format. Is ffmpeg installed in PATH?\n", MusicNames[i]);
 			fflush(stdout);
-			count--;
 		}
-
-		++count;
 	}
 	if (CDType & CD_BNE) {
 		for ( i = 0; BNEMusicNames[i]; ++i ) {
@@ -2093,17 +2111,40 @@ int ConvertMusic(void)
 			if (ret != 0) {
 				printf("Can't convert wav sound %s to ogg format. Is ffmpeg installed in PATH?\n", BNEMusicNames[i]);
 				fflush(stdout);
-				count--;
 			}
-
-			++count;
 		}
 	}
+}
 
-	if (count == 0)
-		return 1;
-	else
-		return 0;
+/**
+**  Select the recorded format with the most available tracks. An empty
+**  conversion pass can mean MIDI-only data or already converted music.
+*/
+static const char *MusicExtension()
+{
+	const std::string dir = std::string(Dir) + "/" MUSIC_PATH "/";
+	int ogg = 0;
+	int wav = 0;
+	auto countTracks = [&](const char *const *names) {
+		for (; *names; ++names) {
+			const std::string path = dir + *names;
+			struct stat st;
+			if (stat((path + ".ogg").c_str(), &st) == 0 && st.st_size > 0) {
+				++ogg;
+			}
+			if (stat((path + ".wav").c_str(), &st) == 0 && st.st_size > 0) {
+				++wav;
+			}
+		}
+	};
+	countTracks(MusicNames);
+	if (CDType & CD_BNE) {
+		countTracks(BNEMusicNames);
+	}
+	if (ogg == 0 && wav == 0) {
+		return ".mid";
+	}
+	return ogg >= wav ? ".ogg" : ".wav";
 }
 
 //----------------------------------------------------------------------------
@@ -2768,7 +2809,7 @@ Usage: %s [-e|-n] [-v] [-r] [-V] [-h|--help] archive-directory [destination-dire
 \t-e\tThe archive is expansion compatible (default: autodetect)\n\
 \t-n\tThe archive is not expansion compatible (default: autodetect)\n\
 \t-v\tExtract and convert videos\n\
-\t-r\tRip sound tracks from CD-ROM (needs original CD, no image/emulation)\n\
+\t-r\tExtract recorded music from Battle.net Edition data or rip audio from the original CD\n\
 \t-V\tShow version\n\
 \t-h\tShow usage (this text)\n\
 archive-directory\tDirectory which includes the archives maindat.war or the battle.net tomes...\n\
@@ -3153,7 +3194,7 @@ int main(int argc, char** argv)
 			if (stat(buf, &patchStat) == 0) {
 				strncpy(War2PatchPath, buf, sizeof(War2PatchPath) - 1);
 				HasWar2Patch = true;
-				printf("Found Russian localization archive \"%s\"\n", War2PatchPath);
+				printf("Found Battle.net Edition patch archive \"%s\"\n", War2PatchPath);
 				break;
 			}
 		}
@@ -3352,7 +3393,8 @@ int main(int argc, char** argv)
 					printf("Failed to extract \"%s\"\n", (char*)Todo[u].ArcFile);
 				}
 				bool prevCp1251 = TextUsesCp1251;
-				TextUsesCp1251 = fromPatch;
+				TextUsesCp1251 = fromPatch && TableUsesCp1251(extract, Todo[u].Arg3);
+				HasRussianText = HasRussianText || TextUsesCp1251;
 				switch (Todo[u].Arg2) { // same mapping as outer loop
 					case 'S':
 						{
@@ -3410,35 +3452,19 @@ int main(int argc, char** argv)
 							unsigned char *buf = new unsigned char[sz];
 							f.read((char*)buf, sz);
 							unsigned char* currentBuffer = buf + Todo[u].Arg3;
-							std::ofstream of;
-							unsigned char *str;
-							// human
-							of.open(std::string(Dir) + TEXT_PATH "/human/victory.txt", std::ios::binary);
-							str = ConvertString(currentBuffer, 0);
-							of.write((char*)str, strlen((char*)str));
-							of.close();
-							free(str);
-							// orc
-							currentBuffer += strlen((char*)currentBuffer) + 1;
-							of.open(std::string(Dir) + TEXT_PATH "/orc/victory.txt", std::ios::binary);
-							str = ConvertString(currentBuffer, 0);
-							of.write((char*)str, strlen((char*)str));
-							of.close();
-							free(str);
-							// human-exp
-							currentBuffer += strlen((char*)currentBuffer) + 1;
-							of.open(std::string(Dir) + TEXT_PATH "/human-exp/victory.txt", std::ios::binary);
-							str = ConvertString(currentBuffer, 0);
-							of.write((char*)str, strlen((char*)str));
-							of.close();
-							free(str);
-							// orc-exp
-							currentBuffer += strlen((char*)currentBuffer) + 1;
-							of.open(std::string(Dir) + TEXT_PATH "/orc-exp/victory.txt", std::ios::binary);
-							str = ConvertString(currentBuffer, 0);
-							of.write((char*)str, strlen((char*)str));
-							of.close();
-							free(str);
+							for (const char *campaign : {"human", "orc", "human-exp", "orc-exp"}) {
+								const std::string path = std::string(Dir) + "/" TEXT_PATH "/" + campaign + "/victory.txt";
+								CheckPath(path.c_str());
+								std::ofstream out(path, std::ios::binary);
+								unsigned char *str = ConvertString(currentBuffer, 0);
+								out.write((char *)str, strlen((char *)str));
+								out.close();
+								free(str);
+								if (!out) {
+									error("Can't write campaign victory text", path.c_str());
+								}
+								currentBuffer += strlen((char *)currentBuffer) + 1;
+							}
 
 							delete[] buf;
 						}
@@ -3537,10 +3563,10 @@ int main(int argc, char** argv)
 	if (rip && !(CDType & CD_BNE)) {
 		sprintf(buf, "%s/%s/", Dir, MUSIC_PATH);
 		CheckPath(buf);
-		rip = (RipMusic(expansion_cd, ArchiveDir, buf) == 0);
+		RipMusic(expansion_cd, ArchiveDir, buf);
 	}
 
-	if (ConvertMusic()) rip = -1; // could not convert songs, use wav
+	ConvertMusic();
 
 	if (ArchiveBuffer) {
 		CloseArchive();
@@ -3565,20 +3591,14 @@ int main(int argc, char** argv)
 	} else {
 		fprintf(f, "wargus.expansion = false\n");
 	}
-	if (rip < 0) {
-		fprintf(f, "wargus.music_extension = \".wav\"\n");
-	} else if (rip) {
-		fprintf(f, "wargus.music_extension = \".ogg\"\n");
-	} else {
-		fprintf(f, "wargus.music_extension = \".mid\"\n");
-	}
+	fprintf(f, "wargus.music_extension = \"%s\"\n", MusicExtension());
 	if (CDType & CD_BNE) {
 		fprintf(f, "wargus.bne = true\n");
 	} else {
 		fprintf(f, "wargus.bne = false\n");
 	}
 	fprintf(f, "wargus.game_font_width = %d\n", game_font_width);
-	fprintf(f, "wargus.russian_data = %s\n", HasWar2Patch ? "true" : "false");
+	fprintf(f, "wargus.russian_data = %s\n", HasRussianText ? "true" : "false");
 	if (CDType & CD_RUSSIAN) {
 		fprintf(f, "wargus.cyrillic_fonts = true\n");
 		fprintf(f, "SetFontCodePage(866)\n");

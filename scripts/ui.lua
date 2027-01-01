@@ -283,7 +283,7 @@ DefinePanelContents(
 Load("scripts/human/ui.lua")
 Load("scripts/orc/ui.lua")
 
-wargus.playlist = { "music/Orc Briefing" .. wargus.music_extension }
+wargus.playlist = { wargus.MusicFile("Orc Briefing") }
 
 UI.MessageFont = Fonts["game"]
 UI.MessageScrollSpeed = 5

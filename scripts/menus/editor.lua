@@ -123,11 +123,11 @@ end
 
 -- root of the editor menu
 function RunEditorMenu()
-  wargus.playlist = { "music/Orc Briefing" .. wargus.music_extension }
+  wargus.playlist = { wargus.MusicFile("Orc Briefing") }
   SetDefaultRaceView()
 
   if not (IsMusicPlaying()) then
-    PlayMusic("music/Orc Briefing" .. wargus.music_extension)
+    PlayMusic(wargus.MusicFile("Orc Briefing"))
   end
 
   local menu = WarMenu()
