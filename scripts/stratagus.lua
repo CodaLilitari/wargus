@@ -434,6 +434,9 @@ local defaultPreferences = {
 	VideoHeight = 480,
 	VideoWidth = 640,
 	VideoShader = "none",
+	HDTextures = false,
+	HDSounds = false,
+	HDMovies = false,
 	VideoRenderer = "auto",
 	VideoWindowScale = 1,
 	VideoFilter = "nearest",
@@ -470,6 +473,10 @@ if (wc2.preferences.ServerList == nil) then
 end
 
 CompleteMissingValues(wc2.preferences, defaultPreferences)
+if SetMediaPackEnabled then
+   local p = wc2.preferences
+   SetMediaPackEnabled(p.HDTextures == true, p.HDSounds == true, p.HDMovies == true)
+end
 SavePreferences()
 
 SetTitleScreens(

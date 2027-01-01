@@ -694,6 +694,54 @@ local function driverLabel(name)
    return driverLabels[name] or name
 end
 
+-- Keep these changes in the parent dialog until the player confirms it.
+-- Replacing a live sheet or sample would leave cached objects out of sync.
+local mediaPanels = {}
+function AddMediaOptions(menu, x, y, draft)
+   local pack = GetMediaPackInfo()
+   local art = panel(5)
+   if not mediaPanels[art] then
+      local frame = CGraphic:ForceNew(art)
+      frame:Load()
+      frame:Resize(512, 344)
+      mediaPanels[art] = frame
+   end
+   menu:add(ImageWidget(mediaPanels[art]), x, y)
+   menu:addLabel(_("Local Media"), x + 256, y + 18)
+   local function note(text, left, top)
+      return menu:addLabel(text, x + left, y + top, Fonts["small"], false)
+   end
+   note(_("Choose your media for the next launch. Originals stay in place."), 32, 52)
+   local function row(key, title, hint, top)
+      local item = pack[key]
+      local ready = item.count > 0
+      local toggle = menu:addImageCheckBox(title, x + 32, y + top, offi, offi2, oni, oni2,
+                                            function() end, draft[key])
+      toggle:setEnabled(ready or draft[key])
+      local state = item.active and _("On now") or _("Off now")
+      note(ready and string.format(_("%d files   %s"), item.count, state) or _("Not installed"), 326, top + 6)
+      note(hint, 54, top + 25)
+      return toggle
+   end
+   local textures = row("textures", _("2x sprites and tiles"), _("Use a larger window to see the extra detail."), 80)
+   local sounds = row("sounds", _("48 kHz effects and voices"), _("Preserve timing and pitch. Music stays unchanged."), 133)
+   local movies = row("movies", _("2x cinematics"), _("Keep the original soundtrack and frame rate."), 186)
+   if pack.skipped > 0 then
+      note(string.format(_("Using originals for %d missing or changed files."), pack.skipped), 32, 249)
+   elseif pack.textures.count + pack.sounds.count + pack.movies.count == 0 then
+      note(_("Build packs/hd-v1 with stratagus-pack or select a folder with -H."), 32, 249)
+   else
+      note(_("Confirm Video Options with OK, then restart the game."), 32, 249)
+   end
+   menu:addHalfButton(_("Cancel (~<Esc~>)"), "escape", x + 80, y + 286, function() menu:stop() end)
+   menu:addHalfButton(_("~!Done"), "d", x + 326, y + 286, function()
+      draft.textures = textures:isMarked()
+      draft.sounds = sounds:isMarked()
+      draft.movies = movies:isMarked()
+      menu:stop()
+   end)
+end
+
 -- During a match offer only options that leave the current game window,
 -- renderer and map viewport intact. Keep F9 assigned to diplomacy.
 function AddBattlefieldPicture(menu)
@@ -873,12 +921,21 @@ function AddDisplayOptions(menu, x, y, dimensions)
       report()
       return true
    end
-   menu:addHalfButton(_("Cancel (~<Esc~>)"), "escape", x + 62, y + 360, function()
+   local media
+   if GetMediaPackInfo then
+      media = {textures = prefs.HDTextures, sounds = prefs.HDSounds, movies = prefs.HDMovies}
+      menu:addHalfButton(_("~!Media"), "m", x + 160, y + 360, function()
+         local dialog = WarMenu()
+         AddMediaOptions(dialog, (Video.Width - 512) / 2, (Video.Height - 344) / 2, media)
+         dialog:run()
+      end)
+   end
+   menu:addHalfButton(_("Cancel (~<Esc~>)"), "escape", x + (media and 30 or 62), y + 360, function()
       restore()
       menu:stop()
    end)
-   menu:addHalfButton(_("~!Preview"), "p", x + 227, y + 360, preview)
-   menu:addHalfButton("~!OK", "o", x + 392, y + 360, function()
+   menu:addHalfButton(_("~!Preview"), "p", x + (media and 292 or 227), y + 360, preview)
+   menu:addHalfButton("~!OK", "o", x + (media and 424 or 392), y + 360, function()
       if not preview() then return end
       local mode = modes[sizes:getSelected() + 1] or modes[1]
       local resize = mode ~= modes[1] or keepRatio:isMarked() ~= prefs.KeepRatio
@@ -891,6 +948,11 @@ function AddDisplayOptions(menu, x, y, dimensions)
       if shader then
          prefs.VideoShader = shader()
          Preference.VideoShader = shader()
+      end
+      if media then
+         prefs.HDTextures = media.textures
+         prefs.HDSounds = media.sounds
+         prefs.HDMovies = media.movies
       end
       if windowScale then
          prefs.VideoWindowScale = windowScale()

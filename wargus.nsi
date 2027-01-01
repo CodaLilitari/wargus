@@ -253,6 +253,10 @@ Section "-${NAME}"
 	; -- XXX TODO: include Stratagus and dependencies some better way
 	File "stratagus.exe"
 	File stratagus-midiplayer.exe
+!if /FileExists "stratagus-pack.exe"
+	!define INSTALL_MEDIA_TOOL
+	File "stratagus-pack.exe"
+!endif
 
 	SetOutPath "$INSTDIR\music"
 	File "${SF2BANK}"
@@ -281,6 +285,9 @@ Section "-${NAME}"
 	File /r "contrib\"
 	SetOutPath "$INSTDIR\shaders"
 	File /r "shaders\"
+	SetOutPath "$INSTDIR\recipes"
+	File "recipes\hd-v1.properties"
+	File "recipes\README.md"
 	SetOutPath "$INSTDIR\scripts"
 	File /r "scripts\"
 	SetOutPath "$INSTDIR\campaigns"
@@ -361,6 +368,12 @@ Section "un.${NAME}" Executable
 	Rename "$INSTDIR\scripts\wc2-config.lua" "$INSTDIR\wc2-config.lua"
 
 	RMDir /r "$INSTDIR\scripts"
+	Delete "$INSTDIR\recipes\hd-v1.properties"
+	Delete "$INSTDIR\recipes\README.md"
+	RMDir "$INSTDIR\recipes"
+!ifdef INSTALL_MEDIA_TOOL
+	Delete "$INSTDIR\stratagus-pack.exe"
+!endif
 
 	IfFileExists "$INSTDIR\wc2-config.lua" 0 +3
 	CreateDirectory "$INSTDIR\scripts"

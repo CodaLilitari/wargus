@@ -29,6 +29,14 @@ the next time you launch. For an in-game comparison press **F5**, choose
 game resolution stay fixed during play. Engines without the new display API
 use the existing video menu.
 
+### Local media packs
+
+The companion `stratagus-pack` tool can prepare **2× sprites and tiles**,
+**48 kHz sound effects and voices** and **2× cinematics** from an existing
+installation. See the [build recipe](recipes/README.md). Enable each group
+separately under **Video Options → Media**. The game defaults to the original
+files. Keep your generated packs outside the repository.
+
 ### Downloads
 
 Every release of Wargus comes with a Windows installer, a macOS `dmg` and a Linux AppImage:
