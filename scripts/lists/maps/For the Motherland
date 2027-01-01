@@ -2269,8 +2269,18 @@ function CleanCustomGame_Lua()
 	Blue1Step = nil
 	Blue1Mana = nil
 	BlueTemp = nil
+	-- The 2012 controllers can also run on a map with 2014 team tables.
+	-- Drop those mode flags and map-specific orders before the next game.
 	BlueTeam1 = nil
+	BlueTeam1_2014 = nil
+	BlueTeam1_Order = nil
+	BlueTeam1_xw = nil
+	BlueTeam1_yw = nil
 	BlueTeam2 = nil
+	BlueTeam2_2014 = nil
+	BlueTeam2_Order = nil
+	BlueTeam2_xw = nil
+	BlueTeam2_yw = nil
 	BlueTemp_x1 = nil
 	BlueTemp_y1 = nil
 	BlueTemp_x2 = nil
@@ -2326,7 +2336,15 @@ function CleanCustomGame_Lua()
 	Red1Step = nil
 	Red1Mana = nil
 	RedTeam1 = nil
+	RedTeam1_2014 = nil
+	RedTeam1_Order = nil
+	RedTeam1_xw = nil
+	RedTeam1_yw = nil
 	RedTeam2 = nil
+	RedTeam2_2014 = nil
+	RedTeam2_Order = nil
+	RedTeam2_xw = nil
+	RedTeam2_yw = nil
 	RedTeam1_x1 = nil
 	RedTeam1_y1 = nil
 	RedTeam1_x2 = nil
